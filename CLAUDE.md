@@ -30,7 +30,7 @@ content/        캐릭터 카탈로그 등 정적 데이터
 docs/           PRD, TECH_STACK, IMPLEMENTATION_PLAN
 ```
 
-`@/` 는 `src/` 를 가리킨다 (예: `import { colors } from '@/ui/tokens'`).
+`@/` 는 `src/` 를 가리킨다 (예: `import { useThemeColors } from '@/ui/useThemeColors'`).
 
 ## 패키지·확인 명령
 
