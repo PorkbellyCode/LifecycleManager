@@ -46,29 +46,22 @@ export function dayBoundaryMinutes(schedule: DaySchedule): number {
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function formatterFor(timeZone: string): Intl.DateTimeFormat {
-  let f = formatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      // Hermes 등 일부 엔진은 hourCycle을 무시하고 24를 주므로 hour12도 끈다 (아래 % 24도 유지)
-      hour12: false,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-    });
-    formatters.set(timeZone, f);
-  }
-  return f;
-}
+const FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  hourCycle: 'h23',
+  // hour12가 hourCycle보다 우선하는 엔진이 있어 둘 다 24시간제로 맞춘다.
+  // 자정을 24로 찍는 엔진도 있어 아래에서 % 24를 한다.
+  hour12: false,
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+};
 
-/** 순간을 해당 시간대의 현지 날짜·시각으로 푼다. */
-export function localDateTimeParts(instant: Date, timeZone: string): LocalDate & TimeOfDay {
-  const out = { year: 0, month: 0, day: 0, hour: 0, minute: 0 };
-  for (const p of formatterFor(timeZone).formatToParts(instant)) {
+/** 포매터가 돌려준 조각을 숫자로 모은다. 빠진 조각은 NaN. */
+function readParts(f: Intl.DateTimeFormat, instant: Date) {
+  const out = { year: NaN, month: NaN, day: NaN, hour: NaN, minute: NaN };
+  for (const p of f.formatToParts(instant)) {
     if (
       p.type === 'year' ||
       p.type === 'month' ||
@@ -79,7 +72,37 @@ export function localDateTimeParts(instant: Date, timeZone: string): LocalDate &
       out[p.type] = Number(p.value);
     }
   }
-  const hour = out.hour % 24;
+  return { ...out, hour: out.hour % 24 };
+}
+
+/**
+ * 이 기기의 Intl이 24시간제로 읽는지 알려진 순간(UTC 13:30)으로 확인한다.
+ * 12시간제로 읽으면 오후 기록이 조용히 전날로 들어가므로, 틀린 개수를 보여주느니 실패시킨다.
+ */
+function assertTwentyFourHour(timeZone: string): void {
+  const probe = readParts(
+    new Intl.DateTimeFormat('en-US', { ...FORMAT_OPTIONS, timeZone: 'UTC' }),
+    new Date(Date.UTC(2020, 0, 1, 13, 30)),
+  );
+  if (probe.hour !== 13 || probe.minute !== 30) {
+    throw new Error(`시간대 날짜를 읽지 못했어요: ${timeZone}`);
+  }
+}
+
+function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  let f = formatters.get(timeZone);
+  if (!f) {
+    assertTwentyFourHour(timeZone);
+    f = new Intl.DateTimeFormat('en-US', { ...FORMAT_OPTIONS, timeZone });
+    formatters.set(timeZone, f);
+  }
+  return f;
+}
+
+/** 순간을 해당 시간대의 현지 날짜·시각으로 푼다. */
+export function localDateTimeParts(instant: Date, timeZone: string): LocalDate & TimeOfDay {
+  const out = readParts(formatterFor(timeZone), instant);
+  const hour = out.hour;
   // 조각이 빠졌거나 범위를 벗어나면 0으로 두지 않고 실패시킨다 (엉뚱한 날짜로 저장되는 것을 막는다)
   if (
     !(out.year > 0) ||

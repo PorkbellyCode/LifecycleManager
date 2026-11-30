@@ -144,6 +144,25 @@ describe('localDateTimeParts 검증', () => {
   });
 });
 
+describe('Intl 24시간제 확인', () => {
+  it('12시간제로 읽는 엔진이면 틀린 날짜 대신 실패한다', () => {
+    const spy = jest.spyOn(Intl, 'DateTimeFormat').mockReturnValue({
+      // UTC 13:30을 12시간제로 "1:30"으로 돌려주는 엔진 흉내
+      formatToParts: () => [
+        { type: 'year', value: '2020' },
+        { type: 'month', value: '1' },
+        { type: 'day', value: '1' },
+        { type: 'hour', value: '1' },
+        { type: 'minute', value: '30' },
+      ],
+    } as never);
+    expect(() => localDateTimeParts(new Date(0), 'Test/TwelveHour')).toThrow(
+      '시간대 날짜를 읽지 못했어요: Test/TwelveHour',
+    );
+    spy.mockRestore();
+  });
+});
+
 describe('날짜 헬퍼', () => {
   it('addDays', () => {
     expect(addDays(d(2026, 12, 31), 1)).toEqual(d(2027, 1, 1));

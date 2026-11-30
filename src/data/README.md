@@ -20,6 +20,8 @@ DataProvider   앱 시작 시 DB 열기 → 마이그레이션 적용 → Reposi
 
 ## 스키마를 바꿀 때
 
+> 기기에서도 `PRAGMA foreign_keys = ON`이다. drizzle-kit이 부모 테이블(`habit`, `habit_log`)을 다시 만드는 마이그레이션을 만들면 트랜잭션 안이라 FK를 끌 수 없어 실패한다. 테스트가 먼저 잡으니, 그때는 마이그레이션을 손으로 나눈다.
+
 1. `schema/`를 고친다.
 2. `npm run db:generate` → `migrations/`에 새 파일이 생긴다.
 3. 앱을 다시 열면 DataProvider가 새 마이그레이션을 적용한다. 테스트도 같은 파일을 쓴다.
