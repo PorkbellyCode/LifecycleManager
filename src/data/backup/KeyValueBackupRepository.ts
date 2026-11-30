@@ -60,11 +60,16 @@ export class KeyValueBackupRepository implements BackupRepository {
       const raw = this.storage.getItem(SETTINGS_PREFIX + key);
       if (raw == null) continue;
       try {
-        const stored = JSON.parse(raw) as { value: unknown; updatedAt: string };
+        const stored = JSON.parse(raw) as { value: unknown; updatedAt?: unknown };
+        // updatedAt이 없거나 형식이 틀리면 지금 시각으로 대신한다 (파일이 스스로의 검증을 통과하도록)
+        const at =
+          typeof stored.updatedAt === 'string' && !Number.isNaN(Date.parse(stored.updatedAt))
+            ? toUtcIso(new Date(stored.updatedAt))
+            : toUtcIso(this.clock.now());
         appSettings.push({
           id: this.ids.next(),
-          createdAt: stored.updatedAt,
-          updatedAt: stored.updatedAt,
+          createdAt: at,
+          updatedAt: at,
           key,
           value: JSON.stringify(stored.value),
         });
@@ -172,12 +177,29 @@ export class KeyValueBackupRepository implements BackupRepository {
       );
     }
 
-    this.storage.setItem(RECORDS_KEY, JSON.stringify(records));
-    this.storage.setItem(REVISIONS_KEY, JSON.stringify(revisions));
-    for (const key of SETTING_KEYS) {
-      const value = settings.get(key);
-      if (value === undefined) this.storage.removeItem(SETTINGS_PREFIX + key);
-      else this.storage.setItem(SETTINGS_PREFIX + key, value);
+    const writes = new Map<string, string | null>([
+      [RECORDS_KEY, JSON.stringify(records)],
+      [REVISIONS_KEY, JSON.stringify(revisions)],
+    ]);
+    for (const key of SETTING_KEYS) writes.set(SETTINGS_PREFIX + key, settings.get(key) ?? null);
+
+    // 쓰는 도중 실패하면(저장 공간 부족 등) 쓰기 전 값으로 되돌리고 다시 던진다
+    const previous = new Map([...writes.keys()].map((k) => [k, this.storage.getItem(k)]));
+    try {
+      for (const [key, value] of writes) {
+        if (value === null) this.storage.removeItem(key);
+        else this.storage.setItem(key, value);
+      }
+    } catch (e) {
+      for (const [key, value] of previous) {
+        try {
+          if (value === null) this.storage.removeItem(key);
+          else this.storage.setItem(key, value);
+        } catch {
+          // 되돌리기도 실패하면 어쩔 수 없다
+        }
+      }
+      throw e;
     }
   }
 

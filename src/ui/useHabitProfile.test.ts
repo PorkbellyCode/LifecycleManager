@@ -34,6 +34,10 @@ describe('readHabitProfile', () => {
       );
     put({ usualDailyQuantity: 'x', type: 'cigarette' });
     expect(await readHabitProfile(repo)).toBeNull();
+    for (const q of [0, 61, 1.5]) {
+      put({ usualDailyQuantity: q, type: 'cigarette' });
+      expect(await readHabitProfile(repo)).toBeNull();
+    }
     put({ usualDailyQuantity: 10, type: 'pipe' });
     expect(await readHabitProfile(repo)).toBeNull();
   });

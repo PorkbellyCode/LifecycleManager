@@ -1,3 +1,4 @@
+import { MAX_USUAL_QUANTITY, MIN_USUAL_QUANTITY } from '@/domain/habit/profileInput';
 import type { SmokingType } from '@/data/records/SmokingRecordRepository';
 import type { HabitProfile, SettingsRepository } from '@/data/settings/SettingsRepository';
 
@@ -13,7 +14,13 @@ export async function readHabitProfile(settings: SettingsRepository): Promise<Ha
     const v: unknown = stored?.value;
     if (typeof v !== 'object' || v === null) return null;
     const { usualDailyQuantity, type } = v as Record<string, unknown>;
-    if (typeof usualDailyQuantity !== 'number' || !Number.isFinite(usualDailyQuantity)) return null;
+    if (typeof usualDailyQuantity !== 'number') return null;
+    if (
+      !Number.isInteger(usualDailyQuantity) ||
+      usualDailyQuantity < MIN_USUAL_QUANTITY ||
+      usualDailyQuantity > MAX_USUAL_QUANTITY
+    )
+      return null;
     if (typeof type !== 'string' || !TYPES.includes(type as SmokingType)) return null;
     return { usualDailyQuantity, type: type as SmokingType };
   } catch {

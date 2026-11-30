@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { useRepositories } from '@/data/RepositoriesContext';
+import { useOnboardingStatus } from '@/ui/onboarding/useOnboardingStatus';
 import { useThemeColors } from '@/ui/useThemeColors';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -17,6 +19,10 @@ const TABS: { name: string; title: string; icon: IconName; iconFilled: IconName 
 
 export default function TabsLayout() {
   const colors = useThemeColors();
+  const { settings } = useRepositories();
+  const onboarding = useOnboardingStatus(settings);
+  if (onboarding === 'loading') return null;
+  if (onboarding === 'needed') return <Redirect href="/onboarding" />;
   return (
     <Tabs
       screenOptions={{

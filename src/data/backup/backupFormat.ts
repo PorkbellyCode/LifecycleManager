@@ -8,7 +8,14 @@ export const BACKUP_FORMAT = 'lifecycle-manager-backup';
 export const BACKUP_SCHEMA_VERSION = 1;
 
 /** toUtcIso가 만드는 24자 형식. 저장소가 문자열 순서로 시각을 비교하므로 형식이 다르면 안 된다. */
-const utcIso = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+const utcIso = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+  // 2026-13-45처럼 형식만 맞는 불가능한 날짜를 거른다 (다시 만든 ISO와 같아야 한다)
+  .refine((s) => {
+    const t = Date.parse(s);
+    return !Number.isNaN(t) && new Date(t).toISOString() === s;
+  });
 const nonEmpty = z.string().min(1);
 
 const rowBase = { id: nonEmpty, createdAt: utcIso, updatedAt: utcIso };
@@ -41,6 +48,24 @@ const backupSchema = z.object({
     habitLogRevision: z.array(z.object({ ...rowBase, logId: nonEmpty, snapshot: z.string() })),
   }),
 });
+
+/** 수정 이력 snapshot의 모양 (SqliteSmokingRecordRepository.update가 쓰는 것). 읽을 때 터지지 않게 미리 확인한다. */
+const snapshotSchema = z.object({
+  occurredAt: utcIso,
+  tz: nonEmpty,
+  quantity: z.number().int().min(1),
+  trigger: z.string().nullable(),
+  memo: z.string().nullable(),
+  detail: z.object({ type: z.enum(['cigarette', 'heated', 'other']) }),
+});
+
+function snapshotOk(text: string): boolean {
+  try {
+    return snapshotSchema.safeParse(JSON.parse(text)).success;
+  } catch {
+    return false;
+  }
+}
 
 export type BackupFile = z.infer<typeof backupSchema>;
 
@@ -78,7 +103,8 @@ function relationsOk(b: BackupFile): boolean {
   if (!smokingLogDetail.every((r) => logIds.has(r.logId))) return false;
   if (!habitLogRevision.every((r) => logIds.has(r.logId))) return false;
   return (
-    appSettings.every((r) => isJson(r.value)) && habitLogRevision.every((r) => isJson(r.snapshot))
+    appSettings.every((r) => isJson(r.value)) &&
+    habitLogRevision.every((r) => snapshotOk(r.snapshot))
   );
 }
 

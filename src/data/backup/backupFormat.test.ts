@@ -73,7 +73,14 @@ function validBackup(): BackupFile {
           createdAt: T,
           updatedAt: T,
           logId: 'l1',
-          snapshot: '{"occurredAt":"2026-11-30T05:05:00.000Z"}',
+          snapshot: JSON.stringify({
+            occurredAt: T,
+            tz: 'Asia/Seoul',
+            quantity: 1,
+            trigger: null,
+            memo: null,
+            detail: { type: 'cigarette' },
+          }),
         },
       ],
     },
@@ -132,6 +139,17 @@ describe('parseBackup', () => {
     ['기록 id 중복', (b) => (b.tables.habitLog[1].id = 'l1')],
     ['설정 값이 JSON 아님', (b) => (b.tables.appSettings[0].value = '{')],
     ['이력 snapshot이 JSON 아님', (b) => (b.tables.habitLogRevision[0].snapshot = '{')],
+    ['이력 snapshot이 null', (b) => (b.tables.habitLogRevision[0].snapshot = 'null')],
+    ['이력 snapshot이 빈 객체', (b) => (b.tables.habitLogRevision[0].snapshot = '{}')],
+    [
+      '이력 snapshot에 detail 없음',
+      (b) => {
+        const s = JSON.parse(b.tables.habitLogRevision[0].snapshot);
+        delete s.detail;
+        b.tables.habitLogRevision[0].snapshot = JSON.stringify(s);
+      },
+    ],
+    ['불가능한 날짜', (b) => (b.tables.habitLog[0].occurredAt = '2026-13-45T99:99:99.000Z')],
     ['설정 키 중복', (b) => (b.tables.appSettings[1].key = 'devMemo')],
     ['smoking 습관 행 없음', (b) => (b.tables.habit = [])],
     ['상세 type이 모름', (b) => (b.tables.smokingLogDetail[0].type = 'pipe')],
