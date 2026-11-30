@@ -11,6 +11,7 @@ import type {
 export type KeyValueStorage = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 };
 
 const PREFIX = 'lifecycle.settings.';
@@ -48,5 +49,6 @@ export function createMemoryStorage(): KeyValueStorage {
   return {
     getItem: (key) => map.get(key) ?? null,
     setItem: (key, value) => void map.set(key, value),
+    removeItem: (key) => void map.delete(key),
   };
 }
