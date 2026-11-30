@@ -7,7 +7,14 @@ module.exports = defineConfig([
   expoConfig,
   eslintPluginPrettierRecommended,
   {
-    ignores: ['dist/*', '.expo/*', 'node_modules/*', 'coverage/*', 'docs/*'],
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'node_modules/*',
+      'coverage/*',
+      'docs/*',
+      'src/data/migrations/*',
+    ],
   },
   {
     // CLAUDE.md 규칙: domain은 순수 TypeScript
@@ -40,6 +47,30 @@ module.exports = defineConfig([
         'error',
         { object: 'Date', property: 'now', message: 'Clock을 주입받아 사용하세요.' },
         { object: 'Math', property: 'random', message: 'Random을 주입받아 사용하세요.' },
+      ],
+    },
+  },
+
+  {
+    // CLAUDE.md 규칙: 화면에서 SQL·Drizzle 직접 사용 금지. Repository(useRepositories)를 쓴다
+    files: ['src/app/**/*.{ts,tsx}', 'src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'drizzle-orm',
+                'drizzle-orm/*',
+                'expo-sqlite',
+                'expo-sqlite/*',
+                '@/data/schema*',
+              ],
+              message: 'DB 접근은 src/data의 Repository를 통해서만 합니다.',
+            },
+          ],
+        },
       ],
     },
   },
