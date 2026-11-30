@@ -1,4 +1,4 @@
-import { FixedClock, systemClock, toUtcIso } from './clock';
+import { FixedClock, toUtcIso } from './clock';
 
 describe('FixedClock', () => {
   it('항상 주어진 시각을 돌려준다', () => {
@@ -17,14 +17,6 @@ describe('FixedClock', () => {
     const clock = new FixedClock(new Date('2026-11-30T00:00:00Z'));
     clock.now().setFullYear(2000);
     expect(clock.now().getUTCFullYear()).toBe(2026);
-  });
-});
-
-describe('SystemClock', () => {
-  it('지금 시각을 Date로 준다', () => {
-    const before = new Date().getTime();
-    const now = systemClock.now().getTime();
-    expect(now).toBeGreaterThanOrEqual(before);
   });
 });
 

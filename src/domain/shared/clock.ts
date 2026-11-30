@@ -1,6 +1,7 @@
 /**
  * 현재 시각을 주는 인터페이스.
  * 도메인 코드는 Date.now()를 직접 부르지 않고 Clock을 주입받는다 (CLAUDE.md).
+ * 실제 기기 시각 구현은 src/platform/systemClock.ts 에 있다.
  */
 export interface Clock {
   now(): Date;
@@ -22,11 +23,6 @@ export class FixedClock implements Clock {
     this.current = new Date(this.current.getTime() + ms);
   }
 }
-
-/** 실제 기기 시각. 앱 조립 지점(src/data, src/app)에서만 주입한다. */
-export const systemClock: Clock = {
-  now: () => new Date(),
-};
 
 /**
  * DB 저장용 시각 문자열. 항상 UTC ISO 8601 (예: 2026-11-30T00:00:00.000Z).

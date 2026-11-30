@@ -22,7 +22,12 @@ export class SqliteSettingsRepository implements SettingsRepository {
   async get<K extends SettingKey>(key: K): Promise<StoredSetting<K> | undefined> {
     const row = await this.db.select().from(appSettings).where(eq(appSettings.key, key)).get();
     if (!row) return undefined;
-    return { value: JSON.parse(row.value) as SettingValues[K], updatedAt: row.updatedAt };
+    try {
+      return { value: JSON.parse(row.value) as SettingValues[K], updatedAt: row.updatedAt };
+    } catch {
+      // 깨진 값은 저장된 적 없는 것으로 본다 (KeyValueSettingsRepository와 같음)
+      return undefined;
+    }
   }
 
   async set<K extends SettingKey>(key: K, value: SettingValues[K]): Promise<void> {

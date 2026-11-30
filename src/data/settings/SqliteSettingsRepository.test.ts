@@ -51,4 +51,19 @@ describe('SqliteSettingsRepository', () => {
     const reopened = new SqliteSettingsRepository(testDb.db, clock, new SequentialIdGenerator('x'));
     expect((await reopened.get('devMemo'))?.value).toBe('남아 있나?');
   });
+
+  it('저장된 값이 JSON이 아니면 undefined (앱이 죽지 않는다)', async () => {
+    await testDb.db
+      .insert(appSettings)
+      .values({
+        id: 'broken-1',
+        key: 'devMemo',
+        value: '{not json',
+        createdAt: '2026-11-30T00:00:00.000Z',
+        updatedAt: '2026-11-30T00:00:00.000Z',
+      })
+      .run();
+
+    expect(await repo.get('devMemo')).toBeUndefined();
+  });
 });

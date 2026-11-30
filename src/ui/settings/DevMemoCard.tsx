@@ -23,23 +23,36 @@ export function DevMemoCard() {
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<StoredSetting<'devMemo'> | undefined>();
   const [loaded, setLoaded] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | undefined>();
 
   useEffect(() => {
     let active = true;
-    settings.get('devMemo').then((stored) => {
-      if (!active) return;
-      setSaved(stored);
-      setDraft(stored?.value ?? '');
-      setLoaded(true);
-    });
+    settings
+      .get('devMemo')
+      .then((stored) => {
+        if (!active) return;
+        setSaved(stored);
+        setDraft(stored?.value ?? '');
+      })
+      .catch(() => {
+        if (active) setErrorMessage('불러오지 못했어요');
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
     return () => {
       active = false;
     };
   }, [settings]);
 
   async function save() {
-    await settings.set('devMemo', draft);
-    setSaved(await settings.get('devMemo'));
+    try {
+      await settings.set('devMemo', draft);
+      setSaved(await settings.get('devMemo'));
+      setErrorMessage(undefined);
+    } catch {
+      setErrorMessage('저장하지 못했어요');
+    }
   }
 
   return (
@@ -77,6 +90,12 @@ export function DevMemoCard() {
             ? '아직 저장된 값이 없어요'
             : '불러오는 중…'}
       </Text>
+
+      {errorMessage ? (
+        <Text accessibilityRole="alert" className="mt-2 text-body font-bold text-pink">
+          {errorMessage}
+        </Text>
+      ) : null}
     </View>
   );
 }

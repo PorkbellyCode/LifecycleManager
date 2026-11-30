@@ -48,6 +48,14 @@ module.exports = defineConfig([
         { object: 'Date', property: 'now', message: 'Clock을 주입받아 사용하세요.' },
         { object: 'Math', property: 'random', message: 'Random을 주입받아 사용하세요.' },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // new Date()는 지금 시각을 읽는다. new Date(값)은 괜찮다
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'Clock을 주입받아 사용하세요.',
+        },
+      ],
     },
   },
 
@@ -66,6 +74,11 @@ module.exports = defineConfig([
                 'expo-sqlite',
                 'expo-sqlite/*',
                 '@/data/schema*',
+                '@/data/database',
+                '@/data/testing/*',
+                '**/data/schema*',
+                '**/data/testing/*',
+                '**/data/database',
               ],
               message: 'DB 접근은 src/data의 Repository를 통해서만 합니다.',
             },

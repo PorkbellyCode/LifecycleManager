@@ -16,7 +16,12 @@ type Props = {
 export function PlaceholderScreen({ title, subtitle, emoji, upcoming, children }: Props) {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-cream">
-      <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10 pt-4">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-5 pb-10 pt-4"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Text className="text-display font-black text-ink">{title}</Text>
         <Text className="mt-1 text-body text-muted">{subtitle}</Text>
 
