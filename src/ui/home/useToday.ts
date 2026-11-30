@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -107,6 +108,19 @@ export function useToday(
       setLastLoggedId(null);
     };
   }, [settings, clock, timeZone, reload, syncDay, clearUndoTimer]);
+
+  // 처음 진입은 위 effect가 읽으므로 건너뛰고, 편집 화면에서 돌아오는 등 다시 포커스될 때만 읽는다
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      syncDay();
+      void reload(dayRef.current);
+    }, [syncDay, reload]),
+  );
 
   const add = useCallback(async () => {
     const seq = ++addSeq.current;
