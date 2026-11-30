@@ -76,6 +76,16 @@ describe('KeyValueSmokingRecordRepository', () => {
     expect(stored[0].createdAt).toBe(NOW);
   });
 
+  it('이미 지운 기록을 다시 지워도 처음 deleted_at을 지킨다', async () => {
+    const record = await repo.add({ timeZone: 'Asia/Seoul' });
+    clock.advance(60_000);
+    await repo.softDelete(record.id);
+    clock.advance(60_000);
+    await repo.softDelete(record.id);
+
+    expect(JSON.parse(storage.getItem(KEY)!)[0].deletedAt).toBe('2026-11-30T05:01:00.000Z');
+  });
+
   it('깨진 JSON이면 빈 목록으로 시작하고 새 기록을 받는다', async () => {
     storage.setItem(KEY, '{깨짐');
     const all = new Date('2000-01-01T00:00:00.000Z');

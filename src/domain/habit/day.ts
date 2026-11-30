@@ -52,6 +52,8 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
     f = new Intl.DateTimeFormat('en-US', {
       timeZone,
       hourCycle: 'h23',
+      // Hermes 등 일부 엔진은 hourCycle을 무시하고 24를 주므로 hour12도 끈다 (아래 % 24도 유지)
+      hour12: false,
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
@@ -77,15 +79,21 @@ export function localDateTimeParts(instant: Date, timeZone: string): LocalDate &
       out[p.type] = Number(p.value);
     }
   }
-  return {
-    year: out.year,
-    month: out.month,
-    day: out.day,
-    hour: out.hour % 24,
-    minute: out.minute,
-  };
+  const hour = out.hour % 24;
+  // 조각이 빠졌거나 범위를 벗어나면 0으로 두지 않고 실패시킨다 (엉뚱한 날짜로 저장되는 것을 막는다)
+  if (
+    !(out.year > 0) ||
+    !(out.month >= 1 && out.month <= 12) ||
+    !(out.day >= 1 && out.day <= 31) ||
+    !(hour >= 0 && hour <= 23) ||
+    !(out.minute >= 0 && out.minute <= 59)
+  ) {
+    throw new Error(`시간대 날짜를 읽지 못했어요: ${timeZone}`);
+  }
+  return { year: out.year, month: out.month, day: out.day, hour, minute: out.minute };
 }
 
+// 서머타임 가을 전환의 반복되는 한 시간에는 dayOf와 dayRange 소속이 최대 한 시간 어긋날 수 있다 (한국은 서머타임 없음).
 /** 순간이 속한 "하루". 현지 시각이 경계 시각 이전이면 전날, 아니면 그 날짜. */
 export function dayOf(instant: Date, timeZone: string, schedule: DaySchedule): LocalDate {
   const p = localDateTimeParts(instant, timeZone);

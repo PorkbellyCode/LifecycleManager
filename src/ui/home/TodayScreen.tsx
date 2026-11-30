@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRepositories } from '@/data/RepositoriesContext';
@@ -33,7 +34,16 @@ function formatTime(at: Date, timeZone: string): string {
 }
 
 export function TodayScreen({ clock = systemClock, timeZone, target }: Props) {
-  const zone = timeZone ?? systemTimeZone();
+  // 고정 timeZone prop(테스트)이 있으면 그것을, 없으면 앱이 활성화될 때마다 기기 시간대를 다시 읽는다
+  const [systemZone, setSystemZone] = useState(systemTimeZone);
+  useEffect(() => {
+    if (timeZone) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setSystemZone(systemTimeZone());
+    });
+    return () => subscription.remove();
+  }, [timeZone]);
+  const zone = timeZone ?? systemZone;
   const { records, settings } = useRepositories();
   const today = useToday(records, settings, clock, zone);
   const count = today.records.reduce((sum, r) => sum + r.quantity, 0);

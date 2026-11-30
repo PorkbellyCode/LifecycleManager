@@ -101,7 +101,8 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
     const now = toUtcIso(this.clock.now());
     const all = this.load();
     const target = all.find((r) => r.id === id);
-    if (!target) return;
+    // 이미 지운 기록은 처음 지운 시각을 그대로 둔다
+    if (!target || target.deletedAt !== null) return;
     target.deletedAt = now;
     target.updatedAt = now;
     this.save(all);

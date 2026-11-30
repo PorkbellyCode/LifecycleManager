@@ -2,8 +2,9 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { commonColumns } from './common';
 
-/** 마이그레이션이 심는 흡연 습관 행의 고정 ID. */
-export const SMOKING_HABIT_ID = '00000000-0000-7000-8000-000000000001';
+import { SMOKING_HABIT_ID } from '../records/habitIds';
+
+export { SMOKING_HABIT_ID };
 
 /** 추적하는 습관 (W03은 smoking 하나). 새 습관은 행만 추가하면 된다. */
 export const habit = sqliteTable('habit', {

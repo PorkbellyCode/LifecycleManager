@@ -6,6 +6,7 @@ import {
   dayOf,
   dayRange,
   isSameLocalDate,
+  localDateTimeParts,
   parseTimeOfDay,
   type DaySchedule,
 } from './day';
@@ -127,6 +128,19 @@ describe('dayOf와 dayRange의 일관성 (서머타임 주간)', () => {
   it('가을 겹침에 걸친 경계는 이른 순간(PDT)으로 푼다', () => {
     const r = dayRange(d(2026, 11, 1), LA, sched(0, 3));
     expect(r.start.toISOString()).toBe('2026-11-01T08:30:00.000Z');
+  });
+});
+
+describe('localDateTimeParts 검증', () => {
+  it('Intl이 날짜 조각을 주지 않으면 0 대신 throw', () => {
+    const spy = jest
+      .spyOn(Intl, 'DateTimeFormat')
+      .mockReturnValue({ formatToParts: () => [] } as never);
+    // 포매터 캐시를 피하려고 이 테스트만 쓰는 시간대 이름을 쓴다
+    expect(() => localDateTimeParts(new Date(0), 'Test/Broken')).toThrow(
+      '시간대 날짜를 읽지 못했어요: Test/Broken',
+    );
+    spy.mockRestore();
   });
 });
 

@@ -56,6 +56,7 @@ export function useToday(
   const dayRef = useRef<LocalDate>(day);
   const mounted = useRef(true);
   const requestSeq = useRef(0);
+  const addSeq = useRef(0);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearUndoTimer = useCallback(() => {
@@ -121,6 +122,7 @@ export function useToday(
   }, [settings, clock, timeZone, reload, syncDay, clearUndoTimer]);
 
   const add = useCallback(async () => {
+    const seq = ++addSeq.current;
     setSaveFailed(false);
     try {
       const saved = await records.add({ timeZone });
@@ -132,7 +134,8 @@ export function useToday(
       }
       syncDay();
       await reload(dayRef.current);
-      if (!mounted.current) return;
+      // 더 나중에 누른 기록이 있으면 되돌리기 대상·타이머는 그쪽이 가진다
+      if (!mounted.current || seq !== addSeq.current) return;
       setLastLoggedId(saved.id);
       clearUndoTimer();
       undoTimer.current = setTimeout(() => {

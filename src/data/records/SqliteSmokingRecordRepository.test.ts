@@ -105,6 +105,17 @@ describe('SqliteSmokingRecordRepository', () => {
     expect(await testDb.db.select().from(smokingLogDetail).all()).toHaveLength(1);
   });
 
+  it('이미 지운 기록을 다시 지워도 처음 deleted_at을 지킨다', async () => {
+    const record = await repo.add({ timeZone: 'Asia/Seoul' });
+    clock.advance(60_000);
+    await repo.softDelete(record.id);
+    clock.advance(60_000);
+    await repo.softDelete(record.id);
+
+    const row = await testDb.db.select().from(habitLog).where(eq(habitLog.id, record.id)).get();
+    expect(row?.deletedAt).toBe('2026-11-30T05:01:00.000Z');
+  });
+
   it('detail 저장이 실패하면 log도 남지 않는다 (트랜잭션)', async () => {
     // detail 저장만 실패하도록 트리거를 건다
     testDb.db.run(

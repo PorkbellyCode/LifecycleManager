@@ -4,7 +4,8 @@ import { toUtcIso, type Clock } from '@/domain/shared/clock';
 import type { IdGenerator } from '@/domain/shared/id';
 
 import type { AppDatabase } from '../database';
-import { SMOKING_HABIT_ID, habitLog, smokingLogDetail } from '../schema';
+import { habitLog, smokingLogDetail } from '../schema';
+import { SMOKING_HABIT_ID } from './habitIds';
 import type {
   NewSmokingRecord,
   SmokingRecord,
@@ -84,7 +85,7 @@ export class SqliteSmokingRecordRepository implements SmokingRecordRepository {
     await this.db
       .update(habitLog)
       .set({ deletedAt: now, updatedAt: now })
-      .where(eq(habitLog.id, id))
+      .where(and(eq(habitLog.id, id), isNull(habitLog.deletedAt)))
       .run();
   }
 }

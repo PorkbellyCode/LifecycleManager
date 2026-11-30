@@ -12,4 +12,22 @@ describe('systemTimeZone', () => {
     expect(systemTimeZone()).toBe('UTC');
     spy.mockRestore();
   });
+
+  it('Intl이 받아들이지 못하는 시간대면 UTC', () => {
+    const real = Intl.DateTimeFormat;
+    const spy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((
+      locale?: string,
+      options?: Intl.DateTimeFormatOptions,
+    ) => {
+      if (options?.timeZone) throw new RangeError('Invalid time zone');
+      return new real(locale, options);
+    }) as never);
+    // 기본 호출은 진짜 포매터를 쓰되 시간대를 'Bogus/Zone'으로 돌려준다
+    const resolved = jest.spyOn(real.prototype, 'resolvedOptions').mockReturnValue({
+      timeZone: 'Bogus/Zone',
+    } as never);
+    expect(systemTimeZone()).toBe('UTC');
+    resolved.mockRestore();
+    spy.mockRestore();
+  });
 });
