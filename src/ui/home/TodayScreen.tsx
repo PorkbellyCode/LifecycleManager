@@ -3,10 +3,10 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRepositories } from '@/data/RepositoriesContext';
-import type { LocalDate } from '@/domain/habit/day';
 import type { Clock } from '@/domain/shared/clock';
 import { systemClock } from '@/platform/systemClock';
 import { systemTimeZone } from '@/platform/systemTimeZone';
+import { formatClock, formatDayLabel } from '@/ui/record/format';
 
 import { ProgressBar } from './ProgressBar';
 import { useToday } from './useToday';
@@ -19,19 +19,6 @@ type Props = {
 };
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
-
-function formatDay(day: LocalDate): string {
-  return new Date(Date.UTC(day.year, day.month - 1, day.day)).toLocaleDateString('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-    timeZone: 'UTC',
-  });
-}
-
-function formatTime(at: Date, timeZone: string): string {
-  return at.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone });
-}
 
 export function TodayScreen({ clock = systemClock, timeZone, target }: Props) {
   // 고정 timeZone prop(테스트)이 있으면 그것을, 없으면 앱이 활성화될 때마다 기기 시간대를 다시 읽는다
@@ -52,7 +39,7 @@ export function TodayScreen({ clock = systemClock, timeZone, target }: Props) {
     <SafeAreaView edges={['top']} className="flex-1 bg-bg">
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-6 pt-4">
         <Text className="text-largeTitle font-bold text-ink">오늘</Text>
-        <Text className="mt-1 text-body text-muted">{formatDay(today.day)}</Text>
+        <Text className="mt-1 text-body text-muted">{formatDayLabel(today.day)}</Text>
 
         <View className="mt-6 flex-row items-end">
           <Text className="text-display font-bold text-ink" style={TABULAR}>
@@ -79,7 +66,7 @@ export function TodayScreen({ clock = systemClock, timeZone, target }: Props) {
             today.records.map((r) => (
               <View key={r.id} className="flex-row justify-between border-b border-line py-3">
                 <Text className="text-body text-ink" style={TABULAR}>
-                  {formatTime(r.occurredAt, r.timeZone)}
+                  {formatClock(r.occurredAt, r.timeZone)}
                 </Text>
                 {r.quantity > 1 ? (
                   <Text
