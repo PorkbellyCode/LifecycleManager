@@ -190,4 +190,77 @@ describe('TodayScreen', () => {
     });
     expect(repos.records.listBetween).toHaveBeenCalledWith(start, end);
   });
+
+  it('경계를 넘은 직후 tick 전에 눌러도 새 하루에 기록된다', async () => {
+    const repos = makeRepos();
+    const { clock } = await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    // 서울 12/01 03:00 이후로, tick은 아직 안 지남
+    clock.advance(14 * 60 * 60 * 1000);
+    repos.records.add.mockImplementationOnce(async (input: { timeZone: string }) => {
+      const r = makeRecord('x', clock.now().toISOString());
+      r.timeZone = input.timeZone;
+      (repos.records.listBetween as jest.Mock).mockImplementation(async (a: Date, b: Date) =>
+        r.occurredAt >= a && r.occurredAt < b ? [r] : [],
+      );
+      return r;
+    });
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+    expect(screen.getByText('12월 1일 화요일')).toBeOnTheScreen();
+  });
+
+  it('후속 처리가 던져도 저장 성공으로 보인다', async () => {
+    jest.spyOn(habitLogged, 'onHabitLogged').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    await renderToday(makeRepos());
+    await screen.findByText('기록 없음');
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+    expect(screen.queryByText('저장하지 못했어요')).toBeNull();
+  });
+
+  it('화면을 닫으면 우리 타이머(60초 tick, 5초 되돌리기)가 남지 않는다', async () => {
+    const live = new Set<unknown>();
+    const ours = (ms: unknown) => ms === 60_000 || ms === 5_000;
+    const realSetTimeout = global.setTimeout;
+    const realSetInterval = global.setInterval;
+    const realClearTimeout = global.clearTimeout;
+    const realClearInterval = global.clearInterval;
+    global.setTimeout = ((fn: () => void, ms?: number, ...a: unknown[]) => {
+      const id = realSetTimeout(fn, ms, ...a);
+      if (ours(ms)) live.add(id);
+      return id;
+    }) as typeof setTimeout;
+    global.setInterval = ((fn: () => void, ms?: number, ...a: unknown[]) => {
+      const id = realSetInterval(fn, ms, ...a);
+      if (ours(ms)) live.add(id);
+      return id;
+    }) as typeof setInterval;
+    global.clearTimeout = ((id: never) => {
+      live.delete(id);
+      realClearTimeout(id);
+    }) as typeof clearTimeout;
+    global.clearInterval = ((id: never) => {
+      live.delete(id);
+      realClearInterval(id);
+    }) as typeof clearInterval;
+    try {
+      const { unmount } = await renderToday(makeRepos());
+      await screen.findByText('기록 없음');
+      await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+      await screen.findByText('1');
+      expect(live.size).toBe(2); // tick + 되돌리기 타이머
+      await unmount();
+      expect(live.size).toBe(0);
+    } finally {
+      global.setTimeout = realSetTimeout;
+      global.setInterval = realSetInterval;
+      global.clearTimeout = realClearTimeout;
+      global.clearInterval = realClearInterval;
+    }
+  });
 });

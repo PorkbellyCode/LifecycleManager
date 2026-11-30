@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
   SMOKING_HABIT_ID,
@@ -79,6 +80,16 @@ export function useToday(
     [records, timeZone],
   );
 
+  /** 지금 시각 기준 하루를 다시 계산한다. 바뀌었으면 true. */
+  const syncDay = useCallback((): boolean => {
+    const today = dayOf(clock.now(), timeZone, scheduleRef.current);
+    if (isSameLocalDate(today, dayRef.current)) return false;
+    dayRef.current = today;
+    setDay(today);
+    setLastLoggedId(null);
+    return true;
+  }, [clock, timeZone]);
+
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
@@ -91,29 +102,35 @@ export function useToday(
       await reload(today);
     })();
 
-    const timer = setInterval(() => {
-      const today = dayOf(clock.now(), timeZone, scheduleRef.current);
-      if (isSameLocalDate(today, dayRef.current)) return;
-      dayRef.current = today;
-      setDay(today);
-      setLastLoggedId(null);
-      void reload(today);
-    }, TICK_MS);
+    const refresh = () => {
+      if (syncDay()) void reload(dayRef.current);
+    };
+    const timer = setInterval(refresh, TICK_MS);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
 
     return () => {
       cancelled = true;
       mounted.current = false;
       clearInterval(timer);
+      subscription.remove();
       clearUndoTimer();
+      setLastLoggedId(null);
     };
-  }, [settings, clock, timeZone, reload, clearUndoTimer]);
+  }, [settings, clock, timeZone, reload, syncDay, clearUndoTimer]);
 
   const add = useCallback(async () => {
     setSaveFailed(false);
     try {
       const saved = await records.add({ timeZone });
       if (!mounted.current) return;
-      onHabitLogged({ habitId: SMOKING_HABIT_ID, logId: saved.id, occurredAt: saved.occurredAt });
+      try {
+        onHabitLogged({ habitId: SMOKING_HABIT_ID, logId: saved.id, occurredAt: saved.occurredAt });
+      } catch {
+        // 후속 처리(알림·보상)가 실패해도 저장은 성공이다
+      }
+      syncDay();
       await reload(dayRef.current);
       if (!mounted.current) return;
       setLastLoggedId(saved.id);
@@ -125,7 +142,7 @@ export function useToday(
     } catch {
       if (mounted.current) setSaveFailed(true);
     }
-  }, [records, timeZone, reload, clearUndoTimer]);
+  }, [records, timeZone, reload, syncDay, clearUndoTimer]);
 
   const undo = useCallback(async () => {
     if (!lastLoggedId) return;
@@ -134,11 +151,12 @@ export function useToday(
     setLastLoggedId(null);
     try {
       await records.softDelete(id);
+      syncDay();
       await reload(dayRef.current);
     } catch {
       if (mounted.current) setSaveFailed(true);
     }
-  }, [lastLoggedId, records, reload, clearUndoTimer]);
+  }, [lastLoggedId, records, reload, syncDay, clearUndoTimer]);
 
   return { day, records: list, status, saveFailed, canUndo: lastLoggedId !== null, add, undo };
 }

@@ -93,6 +93,8 @@ export function TodayScreen({ clock = systemClock, timeZone, target }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="되돌리기"
+              hitSlop={12}
+              className="py-2"
               onPress={today.undo}
             >
               <Text className="text-caption font-semibold text-primary">되돌리기</Text>
