@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 
-import { systemClock } from '@/domain/shared/clock';
+import { systemClock } from '@/platform/systemClock';
 
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
 import {

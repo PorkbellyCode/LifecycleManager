@@ -177,10 +177,12 @@ reward_ledger        (id, kind[XP|COIN], amount, source, source_event_id UNIQUE,
 | 층 | 도구 | 대상 |
 |---|---|---|
 | 도메인 단위 | Jest | 감축 곡선, 일 경계·자정 처리, 알림 시각 계산, 합성·교환, Ledger 중복 방지, 뽑기 확률(시드 고정) |
-| 데이터 | Jest + 인메모리 SQLite **[추측: Node용 SQLite 드라이버로 Drizzle 스키마를 돌리는 방식, 셋업 시 검증]** | 마이그레이션, Repository, 합성 트랜잭션 |
+| 데이터 | Jest + 인메모리 SQLite (W02에 확인함: better-sqlite3 인메모리 DB에 실제 마이그레이션 폴더를 적용, `src/data/testing/createTestDatabase.ts`) | 마이그레이션, Repository, 합성 트랜잭션 |
 | 화면 | React Native Testing Library | 원탭 기록, 도감 실루엣 표시 등 핵심 흐름 |
 | E2E | (P2) Maestro | MVP 이후 필요하면 |
 | 실기기 | 수동 체크리스트 | 알림 전달, 권한, 백그라운드 복귀 |
+
+- 웹 미리보기는 SQLite 대신 localStorage 기반 SettingsRepository를 쓴다 (`DataProvider.web.tsx`). expo-sqlite 웹 버전은 wasm 파일과 COOP/COEP 서버 헤더가 필요해 미리보기에서 돌지 않기 때문이다.
 
 ---
 

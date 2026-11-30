@@ -129,14 +129,14 @@
 **목표:** 앱을 껐다 켜도 데이터가 남고, 이후 모든 기능이 쓸 공통 도구가 준비된다.
 
 **할 일 — 필수**
-- [ ] expo-sqlite + Drizzle ORM 설치, drizzle-kit 마이그레이션 생성·앱 시작 시 적용.
-- [ ] `src/domain/shared`: `Clock`, `Random`(시드 가능), `IdGenerator`(UUID v7 등 시간순 고유 ID) 인터페이스와 실제 구현·테스트용 가짜 구현.
-- [ ] 공통 컬럼 규칙 정하기: 모든 테이블에 `id`(문자열 UUID), `created_at`, `updated_at` (UTC ISO 문자열 + 필요한 곳에 `tz`). 7.1장 온라인 확장 대비.
-- [ ] `app_settings` 테이블(키-값 또는 단일 행) + `SettingsRepository` 인터페이스와 SQLite 구현.
-- [ ] Node 환경에서 Drizzle 스키마를 돌리는 테스트 셋업 확인 **[추측: TECH_STACK 7장, 안 되면 Repository는 실기기 수동 확인으로 대체]**.
+- [x] expo-sqlite + Drizzle ORM 설치, drizzle-kit 마이그레이션 생성·앱 시작 시 적용.
+- [x] `src/domain/shared`: `Clock`, `Random`(시드 가능), `IdGenerator`(UUID v7 등 시간순 고유 ID) 인터페이스와 실제 구현·테스트용 가짜 구현.
+- [x] 공통 컬럼 규칙 정하기: 모든 테이블에 `id`(문자열 UUID), `created_at`, `updated_at` (UTC ISO 문자열 + 필요한 곳에 `tz`). 7.1장 온라인 확장 대비.
+- [x] `app_settings` 테이블(키-값 또는 단일 행) + `SettingsRepository` 인터페이스와 SQLite 구현.
+- [x] Node 환경에서 Drizzle 스키마를 돌리는 테스트 셋업 확인 **[추측: TECH_STACK 7장, 안 되면 Repository는 실기기 수동 확인으로 대체]**.
 
 **여유 있으면**
-- [ ] 개발용 화면(Settings 맨 아래)에 "DB 초기화", "샘플 데이터 넣기" 버튼.
+- [ ] 개발용 화면(Settings 맨 아래)에 "DB 초기화", "샘플 데이터 넣기" 버튼. → W03 이후로 미룸 (넣을 데이터가 아직 없음)
 
 **완료 확인**
 - Settings 화면에 테스트 값을 저장 → 앱 완전 종료 후 다시 열어도 값이 남아 있음.
