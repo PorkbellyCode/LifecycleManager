@@ -28,7 +28,7 @@
 | 백그라운드 재계산 | **expo-background-task** | 보조 수단, 앱 실행 시 재계산이 기본 |
 | 이미지 | **expo-image** | `tintColor`로 미수집 실루엣 처리 |
 | 애니메이션 | **Reanimated 4** (+ 필요 시 Lottie) | 뽑기·합성 연출 |
-| 스타일/UI | **NativeWind** (권장안 유지) | 9장 참고 |
+| 스타일/UI | **NativeWind** (결정됨) | 9장 참고 |
 | 테스트 | **Jest (jest-expo) + React Native Testing Library** | 도메인은 순수 TS 단위 테스트 |
 | 빌드 | **Mac 로컬 빌드** (`npx expo run:ios --device`, 무료 Apple ID) | 유료 개발자 계정 없이는 EAS의 iOS 기기 빌드를 쓸 수 없음 |
 | 코드 품질 | ESLint + Prettier, TypeScript `--noEmit` | |
@@ -49,7 +49,7 @@
 | Zustand | ✅ 유지, 역할 한정 | 영속 데이터를 Zustand에 복제하면 DB와 어긋나기 쉽다. 온보딩 진행, 모달, 뽑기 연출 상태 같은 휘발성 UI 상태만 담는다. |
 | Reanimated | ✅ 유지 | Reanimated 4는 New Architecture 전용이며 SDK 58은 New Architecture가 기본이라 문제없다. 뽑기 카드 뒤집기·합성 연출에 사용. |
 | Jest + RNTL | ✅ 유지 | `jest-expo` 프리셋으로 바로 동작. 성급 합성·감축 곡선·알림 시각 계산 같은 핵심 로직은 순수 함수 단위 테스트로 커버한다. |
-| NativeWind vs Paper | ⚠️ 결정 필요 | 9장. |
+| NativeWind vs Paper | ✅ 결정됨 | 9장. |
 
 **초안에 없던 추가 항목:** Drizzle ORM, date-fns(+tz), expo-image, expo-background-task, Mac 로컬 빌드 절차.
 
