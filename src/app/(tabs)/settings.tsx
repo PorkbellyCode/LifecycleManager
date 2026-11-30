@@ -1,18 +1,5 @@
-import { DevMemoCard } from '@/ui/settings/DevMemoCard';
-import { PlaceholderScreen } from '@/ui/PlaceholderScreen';
+import { SettingsScreen } from '@/ui/settings/SettingsScreen';
 
-export default function SettingsScreen() {
-  return (
-    <PlaceholderScreen
-      title="설정"
-      subtitle="앱 설정과 내 데이터"
-      upcoming={[
-        '기상·취침 시간, 흡연량 (W05)',
-        '데이터 내보내기·가져오기 (W05)',
-        '알림 설정 (W07)',
-      ]}
-    >
-      <DevMemoCard />
-    </PlaceholderScreen>
-  );
+export default function SettingsTab() {
+  return <SettingsScreen />;
 }
