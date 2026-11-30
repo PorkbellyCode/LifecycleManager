@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
 
+import type { SmokingRecordRepository } from './records/SmokingRecordRepository';
 import type { SettingsRepository } from './settings/SettingsRepository';
 
 /** 화면이 쓰는 Repository 묶음. W03부터 기록 Repository 등이 추가된다. */
 export type Repositories = {
   settings: SettingsRepository;
+  records: SmokingRecordRepository;
 };
 
 export const RepositoriesContext = createContext<Repositories | null>(null);

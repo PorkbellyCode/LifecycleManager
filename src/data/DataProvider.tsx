@@ -11,6 +11,7 @@ import { DataStatusScreen } from '@/ui/DataStatusScreen';
 
 import migrations from './migrations/migrations';
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
+import { SqliteSmokingRecordRepository } from './records/SqliteSmokingRecordRepository';
 import * as schema from './schema';
 import { SqliteSettingsRepository } from './settings/SqliteSettingsRepository';
 
@@ -47,7 +48,10 @@ function MigratedDataProvider({ db, children }: { db: ExpoDatabase; children: Re
 
   const repositories = useMemo<Repositories>(() => {
     const ids = new UuidV7Generator(systemClock, systemRandom);
-    return { settings: new SqliteSettingsRepository(db, systemClock, ids) };
+    return {
+      settings: new SqliteSettingsRepository(db, systemClock, ids),
+      records: new SqliteSmokingRecordRepository(db, systemClock, ids),
+    };
   }, [db]);
 
   if (error) return <DataStatusScreen error={error} />;
