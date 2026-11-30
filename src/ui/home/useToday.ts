@@ -7,7 +7,7 @@ import {
   type SmokingRecord,
   type SmokingRecordRepository,
 } from '@/data/records/SmokingRecordRepository';
-import type { SettingsRepository } from '@/data/settings/SettingsRepository';
+import type { HabitProfile, SettingsRepository } from '@/data/settings/SettingsRepository';
 import {
   DEFAULT_DAY_SCHEDULE,
   dayOf,
@@ -19,6 +19,7 @@ import {
 import { onHabitLogged } from '@/domain/habit/onHabitLogged';
 import type { Clock } from '@/domain/shared/clock';
 import { readDaySchedule } from '@/ui/useDaySchedule';
+import { readHabitProfile } from '@/ui/useHabitProfile';
 
 const TICK_MS = 60_000;
 const UNDO_MS = 5_000;
@@ -41,6 +42,7 @@ export function useToday(
   const [lastLoggedId, setLastLoggedId] = useState<string | null>(null);
 
   const scheduleRef = useRef<DaySchedule>(DEFAULT_DAY_SCHEDULE);
+  const profileRef = useRef<HabitProfile | null>(null);
   const dayRef = useRef<LocalDate>(day);
   const mounted = useRef(true);
   const requestSeq = useRef(0);
@@ -84,6 +86,7 @@ export function useToday(
     let cancelled = false;
     (async () => {
       scheduleRef.current = await readDaySchedule(settings);
+      profileRef.current = await readHabitProfile(settings);
       if (cancelled) return;
       const today = dayOf(clock.now(), timeZone, scheduleRef.current);
       dayRef.current = today;
@@ -117,16 +120,26 @@ export function useToday(
         firstFocus.current = false;
         return;
       }
-      syncDay();
-      void reload(dayRef.current);
-    }, [syncDay, reload]),
+      void (async () => {
+        // 설정 화면에서 기상·취침·유형을 바꿨을 수 있으니 다시 읽는다
+        const [schedule, profile] = await Promise.all([
+          readDaySchedule(settings),
+          readHabitProfile(settings),
+        ]);
+        if (!mounted.current) return;
+        scheduleRef.current = schedule;
+        profileRef.current = profile;
+        syncDay();
+        void reload(dayRef.current);
+      })();
+    }, [settings, syncDay, reload]),
   );
 
   const add = useCallback(async () => {
     const seq = ++addSeq.current;
     setSaveFailed(false);
     try {
-      const saved = await records.add({ timeZone });
+      const saved = await records.add({ timeZone, type: profileRef.current?.type });
       if (!mounted.current) return;
       try {
         onHabitLogged({ habitId: SMOKING_HABIT_ID, logId: saved.id, occurredAt: saved.occurredAt });

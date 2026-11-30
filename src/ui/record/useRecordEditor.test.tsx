@@ -1,9 +1,10 @@
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type {
   SmokingRecord,
   SmokingRecordRepository,
 } from '@/data/records/SmokingRecordRepository';
+import type { SettingsRepository } from '@/data/settings/SettingsRepository';
 import { FixedClock } from '@/domain/shared/clock';
 
 import { useRecordEditor } from './useRecordEditor';
@@ -45,5 +46,25 @@ describe('useRecordEditor', () => {
     });
     expect(add).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('new records default to the habit profile type', async () => {
+    const settings = {
+      get: jest.fn(async () => ({
+        value: { usualDailyQuantity: 10, type: 'heated' },
+        updatedAt: new Date(),
+      })),
+    } as unknown as SettingsRepository;
+    const { result } = await renderHook(() =>
+      useRecordEditor(
+        {} as SmokingRecordRepository,
+        { kind: 'new' },
+        new FixedClock(new Date('2026-11-30T05:00:00Z')),
+        'Asia/Seoul',
+        jest.fn(),
+        settings,
+      ),
+    );
+    await waitFor(() => expect(result.current.type).toBe('heated'));
   });
 });

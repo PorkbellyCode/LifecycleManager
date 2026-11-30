@@ -68,8 +68,8 @@ function StepButton({
 export function RecordEditorScreen({ mode, clock = systemClock, timeZone, onDone }: Props) {
   // 고정 timeZone prop(테스트)이 있으면 그것을, 없으면 편집기를 연 시점의 기기 시간대를 쓴다
   const [zone] = useState(() => timeZone ?? systemTimeZone());
-  const { records } = useRepositories();
-  const e = useRecordEditor(records, mode, clock, zone, onDone);
+  const { records, settings } = useRepositories();
+  const e = useRecordEditor(records, mode, clock, zone, onDone, settings);
 
   if (e.status === 'notFound') {
     return (
