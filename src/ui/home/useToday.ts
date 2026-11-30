@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -12,30 +13,17 @@ import {
   dayOf,
   dayRange,
   isSameLocalDate,
-  parseTimeOfDay,
   type DaySchedule,
   type LocalDate,
 } from '@/domain/habit/day';
 import { onHabitLogged } from '@/domain/habit/onHabitLogged';
 import type { Clock } from '@/domain/shared/clock';
+import { readDaySchedule } from '@/ui/useDaySchedule';
 
 const TICK_MS = 60_000;
 const UNDO_MS = 5_000;
 
 export type TodayStatus = 'loading' | 'ready' | 'loadFailed';
-
-async function readSchedule(settings: SettingsRepository): Promise<DaySchedule> {
-  try {
-    const stored = await settings.get('daySchedule');
-    const value = stored?.value as { wake?: string; sleep?: string } | undefined;
-    if (value && typeof value.wake === 'string' && typeof value.sleep === 'string') {
-      return { wake: parseTimeOfDay(value.wake), sleep: parseTimeOfDay(value.sleep) };
-    }
-  } catch {
-    // 읽지 못하거나 형식이 틀리면 기본 일정
-  }
-  return DEFAULT_DAY_SCHEDULE;
-}
 
 /** 오늘(사용자의 기상·취침 기준 하루) 기록과 기록하기·되돌리기. */
 export function useToday(
@@ -95,7 +83,7 @@ export function useToday(
     mounted.current = true;
     let cancelled = false;
     (async () => {
-      scheduleRef.current = await readSchedule(settings);
+      scheduleRef.current = await readDaySchedule(settings);
       if (cancelled) return;
       const today = dayOf(clock.now(), timeZone, scheduleRef.current);
       dayRef.current = today;
@@ -120,6 +108,19 @@ export function useToday(
       setLastLoggedId(null);
     };
   }, [settings, clock, timeZone, reload, syncDay, clearUndoTimer]);
+
+  // 처음 진입은 위 effect가 읽으므로 건너뛰고, 편집 화면에서 돌아오는 등 다시 포커스될 때만 읽는다
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      syncDay();
+      void reload(dayRef.current);
+    }, [syncDay, reload]),
+  );
 
   const add = useCallback(async () => {
     const seq = ++addSeq.current;

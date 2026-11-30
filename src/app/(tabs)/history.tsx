@@ -1,15 +1,13 @@
-import { PlaceholderScreen } from '@/ui/PlaceholderScreen';
+import { useRouter } from 'expo-router';
 
-export default function HistoryScreen() {
+import { HistoryScreen } from '@/ui/history/HistoryScreen';
+
+export default function HistoryRoute() {
+  const router = useRouter();
   return (
-    <PlaceholderScreen
-      title="기록"
-      subtitle="지난 기록"
-      upcoming={[
-        '기록 목록·수정·삭제 (W04)',
-        '과거 기록 입력 (W04)',
-        '일별 통계·시간대 패턴 (W15)',
-      ]}
+    <HistoryScreen
+      onOpenRecord={(id) => router.push(`/record/${id}`)}
+      onAddRecord={() => router.push('/record/new')}
     />
   );
 }

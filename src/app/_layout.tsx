@@ -10,6 +10,8 @@ export default function RootLayout() {
     <DataProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="record/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="record/new" options={{ presentation: 'modal' }} />
       </Stack>
       <StatusBar style="auto" />
     </DataProvider>

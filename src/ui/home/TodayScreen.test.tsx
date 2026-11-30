@@ -12,6 +12,20 @@ import { FixedClock } from '@/domain/shared/clock';
 
 import { TodayScreen } from './TodayScreen';
 
+// useFocusEffect를 useEffect처럼 동작시키고, 다시 포커스된 상황을 흉내 낼 수 있게 콜백을 잡아 둔다
+const mockFocusCallbacks: (() => void)[] = [];
+jest.mock('expo-router', () => {
+  const React = jest.requireActual('react');
+  return {
+    useFocusEffect: (cb: () => void) => {
+      React.useEffect(() => {
+        mockFocusCallbacks.push(cb);
+        return cb();
+      }, [cb]);
+    },
+  };
+});
+
 const TZ = 'Asia/Seoul';
 
 function makeRecord(id: string, at: string): SmokingRecord {
@@ -73,6 +87,7 @@ async function renderToday(
 }
 
 beforeEach(() => {
+  mockFocusCallbacks.length = 0;
   jest.useFakeTimers();
 });
 afterEach(() => {
@@ -81,6 +96,24 @@ afterEach(() => {
 });
 
 describe('TodayScreen', () => {
+  it('reloads when focused again', async () => {
+    const repos = makeRepos();
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+    const before = repos.records.listBetween.mock.calls.length;
+
+    repos.records.listBetween.mockImplementationOnce(async () => [
+      makeRecord('x1', '2026-11-30T03:00:00Z'),
+      makeRecord('x2', '2026-11-30T04:00:00Z'),
+    ]);
+    await act(async () => {
+      mockFocusCallbacks[mockFocusCallbacks.length - 1]?.();
+    });
+
+    expect(await screen.findByText('2')).toBeOnTheScreen();
+    expect(repos.records.listBetween.mock.calls.length).toBeGreaterThan(before);
+  });
+
   it('기록이 없으면 0과 기록 없음, 기록하기 버튼을 보여준다', async () => {
     await renderToday(makeRepos());
     expect(await screen.findByText('기록 없음')).toBeOnTheScreen();
