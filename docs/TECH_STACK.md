@@ -211,7 +211,7 @@ reward_ledger        (id, kind[XP|COIN], amount, source, source_event_id UNIQUE,
 - **그 밖의 제약:** 기기당 무료 서명 앱 3개, 주당 앱 ID 10개 제한. iCloud·App Groups·위젯 공유 같은 기능은 쓸 수 없다. 우리 MVP 범위에는 영향이 없다.
 - **EAS Build·TestFlight 불가:** iOS 기기용 클라우드 빌드와 TestFlight 배포에는 유료 계정이 필요하다. 모든 iOS 빌드는 Mac에서 직접 한다. Apple Silicon(M5)이라 빌드 속도는 충분하다.
 - **Expo Go 버전:** Expo Go는 최신 SDK 하나만 지원한다. 프로젝트 SDK와 Expo Go 버전이 맞지 않으면 열리지 않으므로, 프로젝트 생성 시점의 Expo Go 버전에 맞춘다.
-- **스토어 배포:** 유료 계정이 없으므로 App Store 공개 배포는 하지 않는다 (PRD 11장 12번 "개인 사용"으로 정리).
+- **스토어 배포:** 유료 계정이 없으므로 App Store 공개 배포는 하지 않는다 (PRD 11장 10번 "개인 사용"으로 정리).
 
 **권장 개발 흐름**
 1. 평소: `npx expo start` → iPhone Expo Go로 화면 개발.
@@ -228,9 +228,30 @@ reward_ledger        (id, kind[XP|COIN], amount, source, source_event_id UNIQUE,
 - 알 조건: **참여 + 목표 이하.** 참여 = 흡연 기록, 알림에서 안 피우는 선택(미루기·관찰 등), "오늘은 안 피웠어요" 체크인 중 하나. 아무 행동도 없는 날은 알 없음.
 - 기기·빌드: **iPhone + MacBook Air M5, 유료 개발자 계정 없음** → Expo Go + 로컬 빌드(7일 재설치).
 
+**결정됨 (2026-11-30)**
+- UI/스타일 라이브러리: **NativeWind.** 이유: 역할 색 토큰과 라이트/다크 전환을 className으로 다루기 쉽다. Paper는 Material 느낌이라 미리알림 스타일과 맞지 않는다.
+
 **남은 항목**
-1. **UI/스타일 라이브러리** — 권장안 유지: **NativeWind**. "키치한" 톤은 커스텀 색·폰트·테두리가 많아 Tailwind 방식이 자유롭다. React Native Paper는 Material Design 느낌이 강해 키치한 비주얼과 충돌한다. 따로 의견이 없으면 NativeWind로 진행한다.
-2. **캐릭터 수** — "총 30개"를 기본 10종 × 3단계로 해석했다 (확인 대기).
+1. **캐릭터 수** — "총 30개"를 기본 10종 × 3단계로 해석했다 (확인 대기).
+
+### UI 토큰
+디자인 컨셉(미리알림 스타일)의 원칙은 `docs/superpowers/specs/2026-11-30-design-concept-design.md` 에 있다. 색은 색 이름이 아니라 역할 이름으로 둔다.
+
+| 이름 | 라이트 | 다크 | 쓰임 |
+|---|---|---|---|
+| `bg` | #FFFFFF | #000000 | 화면 바탕 |
+| `ink` | #000000 | #FFFFFF | 기본 글자 |
+| `muted` | #8A8A8E | #8D8D93 | 보조 글자, 비활성 탭 |
+| `line` | #E3E3E6 | #2C2C2E | 구분선 |
+| `fill` | #F2F2F4 | #1C1C1E | 입력칸·빈 칸 바탕 |
+| `primary` | #FF6A00 | #FF6A00 | 강조 1 (주황): 기록 버튼, 선택된 탭, 링크 |
+| `success` | #5E5CE6 | #5E5CE6 | 강조 2 (보라): 목표 안, 진행 막대 |
+| `danger` | #FF3B30 | #FF453A | 지우기 같은 위험한 동작만 |
+| `onPrimary` | #FFFFFF | #FFFFFF | 강조색 위 글자 |
+
+글자 크기: `caption` 13, `body` 17, `title` 22, `largeTitle` 34, `display` 56.
+
+구조: `src/ui/tokens.js`가 값의 원본이다. `tailwind.config.js`의 addBase 플러그인이 여기서 라이트/다크 CSS 변수를 만들고, Tailwind 색(`bg-bg text-ink`)이 그 변수를 가리킨다. 다크 모드는 시스템 설정을 따른다. JS로 색이 필요한 곳(탭 바 등)은 `useThemeColors()`(`src/ui/useThemeColors.ts`)를 쓴다.
 
 ---
 

@@ -1,6 +1,6 @@
 # Lifecycle Manager — AI 작업 규칙
 
-키치한 흡연 습관 감축 앱 (1부: 로컬 MVP, 서버 없음). 기획·설계는 `docs/` 를 본다.
+흡연 습관 감축 앱 (1부: 로컬 MVP, 서버 없음). 기획·설계는 `docs/` 를 본다.
 
 - `docs/PRD.md` — 제품 요구사항
 - `docs/TECH_STACK.md` — 기술 스택, 폴더 구조(4장), 테스트 전략(7장), 빌드(8장)
@@ -43,5 +43,5 @@ docs/           PRD, TECH_STACK, IMPLEMENTATION_PLAN
 
 ## 스타일
 
-- NativeWind(`className`)를 쓴다. 색·글자 크기는 `src/ui/tokens.js` 토큰을 쓰고, 새 색은 거기에 추가한다.
+- NativeWind(`className`)를 쓴다. 색·글자 크기는 `src/ui/tokens.js` 역할 토큰(`bg ink muted line fill primary success danger onPrimary`)을 쓴다. 색 값을 화면에 직접 쓰지 않는다. JS로 색이 필요하면 `useThemeColors()`. 디자인 원칙은 `docs/superpowers/specs/2026-11-30-design-concept-design.md`.
 - 화면 문구는 한국어.
