@@ -9,7 +9,6 @@ export type DaySchedule = { wake: TimeOfDay; sleep: TimeOfDay };
 /** 달력 날짜. month는 1~12. */
 export type LocalDate = { year: number; month: number; day: number };
 
-const MINUTE_MS = 60_000;
 const DAY_MINUTES = 1440;
 
 /** 일정이 설정되지 않았을 때의 기본값. */
