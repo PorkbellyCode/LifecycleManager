@@ -154,6 +154,15 @@ describe('parseBackup', () => {
     ['smoking 습관 행 없음', (b) => (b.tables.habit = [])],
     ['상세 type이 모름', (b) => (b.tables.smokingLogDetail[0].type = 'pipe')],
     ['표 빠짐', (b) => delete b.tables.habitLog],
+    ['모르는 시간대', (b) => (b.tables.habitLog[0].tz = 'Not/AZone')],
+    [
+      '이력 snapshot의 모르는 시간대',
+      (b) => {
+        const s = JSON.parse(b.tables.habitLogRevision[0].snapshot);
+        s.tz = 'Not/AZone';
+        b.tables.habitLogRevision[0].snapshot = JSON.stringify(s);
+      },
+    ],
     ['없는 habit을 가리키는 기록', (b) => (b.tables.habitLog[0].habitId = 'nope')],
   ];
   it.each(invalidCases)('invalid: %s', (_name, fn) => {

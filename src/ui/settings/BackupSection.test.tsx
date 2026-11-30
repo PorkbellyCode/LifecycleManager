@@ -205,6 +205,16 @@ describe('BackupSection', () => {
     expect(await store.records.listBetween(...range)).toHaveLength(0);
   });
 
+  it('second step puts 취소 where 계속 was (double tap cannot delete)', async () => {
+    await setup();
+    await fireEvent.press(await screen.findByRole('button', { name: '전체 데이터 삭제' }));
+    const stepOne = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(stepOne.slice(-2)).toEqual(['취소', '계속']);
+    await fireEvent.press(screen.getByRole('button', { name: '계속' }));
+    const stepTwo = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(stepTwo.slice(-2)).toEqual(['모두 지우기', '취소']);
+  });
+
   it('delete failure is shown and does not navigate', async () => {
     const { store, onDeletedAll } = await setup();
     jest.spyOn(store.backup, 'deleteAll').mockRejectedValue(new Error('boom'));

@@ -155,12 +155,18 @@ export function BackupSection({
               ? '기록과 설정을 모두 지워요. 되돌릴 수 없어요. 먼저 내보내기를 해 두세요.'
               : '정말 모두 지울까요?'}
           </Text>
+          {/* 2단계에서는 지우기 버튼을 왼쪽에 둔다. '계속'을 빠르게 두 번 눌러도 같은 자리의 '취소'가 눌린다 */}
           <View className="mt-2 flex-row justify-end">
-            <CardButton label="취소" onPress={b.cancelCard} />
             {card.step === 1 ? (
-              <CardButton label="계속" onPress={b.continueDelete} />
+              <>
+                <CardButton label="취소" onPress={b.cancelCard} />
+                <CardButton label="계속" onPress={b.continueDelete} />
+              </>
             ) : (
-              <CardButton label="모두 지우기" danger onPress={() => void b.confirmDelete()} />
+              <>
+                <CardButton label="모두 지우기" danger onPress={() => void b.confirmDelete()} />
+                <CardButton label="취소" onPress={b.cancelCard} />
+              </>
             )}
           </View>
         </View>

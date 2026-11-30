@@ -17,6 +17,15 @@ const utcIso = z
     return !Number.isNaN(t) && new Date(t).toISOString() === s;
   });
 const nonEmpty = z.string().min(1);
+/** 기기가 아는 IANA 시간대. 모르는 이름이면 시각 표시가 매번 터지므로 가져오기 전에 거른다. */
+const timeZone = nonEmpty.refine((zone) => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+});
 
 const rowBase = { id: nonEmpty, createdAt: utcIso, updatedAt: utcIso };
 
@@ -35,7 +44,7 @@ const backupSchema = z.object({
         habitId: nonEmpty,
         occurredAt: utcIso,
         recordedAt: utcIso,
-        tz: nonEmpty,
+        tz: timeZone,
         quantity: z.number().int().min(1),
         trigger: z.string().nullable(),
         memo: z.string().nullable(),
@@ -52,7 +61,7 @@ const backupSchema = z.object({
 /** 수정 이력 snapshot의 모양 (SqliteSmokingRecordRepository.update가 쓰는 것). 읽을 때 터지지 않게 미리 확인한다. */
 const snapshotSchema = z.object({
   occurredAt: utcIso,
-  tz: nonEmpty,
+  tz: timeZone,
   quantity: z.number().int().min(1),
   trigger: z.string().nullable(),
   memo: z.string().nullable(),
