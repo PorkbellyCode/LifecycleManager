@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { BackupRepository } from './backup/BackupRepository';
 import type { SmokingRecordRepository } from './records/SmokingRecordRepository';
 import type { SettingsRepository } from './settings/SettingsRepository';
 
@@ -7,6 +8,7 @@ import type { SettingsRepository } from './settings/SettingsRepository';
 export type Repositories = {
   settings: SettingsRepository;
   records: SmokingRecordRepository;
+  backup: BackupRepository;
 };
 
 export const RepositoriesContext = createContext<Repositories | null>(null);

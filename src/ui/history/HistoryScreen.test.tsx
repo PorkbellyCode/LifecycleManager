@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type { BackupRepository } from '@/data/backup/BackupRepository';
 import type {
   SmokingRecord,
   SmokingRecordRepository,
@@ -44,6 +45,7 @@ function makeRecord(id: string, at: string, quantity = 1): SmokingRecord {
 
 function makeRepos(initial: SmokingRecord[] = [], schedule?: { wake: string; sleep: string }) {
   const store = [...initial];
+  const current = { schedule };
   const records = {
     listBetween: jest.fn(async (start: Date, end: Date) =>
       store.filter((r) => r.occurredAt >= start && r.occurredAt < end),
@@ -51,11 +53,11 @@ function makeRepos(initial: SmokingRecord[] = [], schedule?: { wake: string; sle
   };
   const settings: SettingsRepository = {
     get: jest.fn(async () =>
-      schedule ? { value: schedule, updatedAt: new Date() } : undefined,
+      current.schedule ? { value: current.schedule, updatedAt: new Date() } : undefined,
     ) as unknown as SettingsRepository['get'],
     set: jest.fn(),
   };
-  return { records, settings, store };
+  return { records, settings, store, current };
 }
 
 async function renderHistory(
@@ -67,6 +69,7 @@ async function renderHistory(
       value={{
         settings: repos.settings,
         records: repos.records as unknown as SmokingRecordRepository,
+        backup: {} as BackupRepository, // 이 화면은 백업을 쓰지 않는다
       }}
     >
       <HistoryScreen
@@ -155,6 +158,44 @@ describe('HistoryScreen', () => {
       mockFocusCallbacks.at(-1)!();
     });
     expect(await screen.findByText('1개비')).toBeOnTheScreen();
+  });
+
+  it('regroups records after the day schedule changes and the tab is focused again', async () => {
+    // 서울 11/30 02:30. 기본 경계 03:00이면 11/29 하루
+    const repos = makeRepos([makeRecord('x', '2026-11-29T17:30:00Z')]);
+    await renderHistory(repos);
+    await screen.findByText('오늘');
+    expect(screen.getAllByText('기록 없음')).toHaveLength(13);
+
+    repos.current.schedule = { wake: '05:00', sleep: '23:00' }; // 경계 02:00 → 오늘
+    await act(async () => {
+      mockFocusCallbacks.at(-1)!();
+    });
+    await waitFor(() => expect(screen.getAllByText('기록 없음')).toHaveLength(13));
+    // 오늘 머리 아래에 기록이 들어갔는지: 어제 쪽 기록 없음이 생겼다
+    expect(screen.getByRole('button', { name: '오전 2:30 기록 수정' })).toBeOnTheScreen();
+    expect(screen.getAllByText('1개비')).toHaveLength(1);
+    expect(screen.getByText('오늘')).toBeOnTheScreen();
+  });
+
+  it('rolls over to the new day after the clock passes the boundary (60s tick)', async () => {
+    jest.useFakeTimers();
+    try {
+      const clock = new FixedClock(new Date('2026-11-30T05:00:00Z')); // 서울 14:00
+      await renderHistory(makeRepos(), { clock });
+      expect(await screen.findByText('11월 17일 화요일')).toBeOnTheScreen();
+
+      clock.advance(14 * 60 * 60 * 1000); // 서울 12/01 04:00
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+
+      // 14일 창이 하루 밀렸다: 가장 오래된 날이 11/18
+      expect(await screen.findByText('11월 18일 수요일')).toBeOnTheScreen();
+      expect(screen.queryByText('11월 17일 화요일')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('uses stored daySchedule', async () => {

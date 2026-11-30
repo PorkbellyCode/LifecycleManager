@@ -12,11 +12,11 @@ import {
   type SmokingType,
 } from './SmokingRecordRepository';
 
-const KEY = 'lifecycle.records.v1';
-const REVISIONS_KEY = 'lifecycle.recordRevisions.v1';
+export const RECORDS_KEY = 'lifecycle.records.v1';
+export const REVISIONS_KEY = 'lifecycle.recordRevisions.v1';
 
 /** 저장되는 수정 이력 한 건. before의 occurredAt은 UTC ISO 문자열. */
-type StoredRevision = {
+export type StoredRevision = {
   id: string;
   logId: string;
   createdAt: string;
@@ -31,7 +31,7 @@ type StoredRevision = {
 };
 
 /** 저장되는 한 건. 시각은 모두 UTC ISO 문자열. 삭제한 기록도 남는다. */
-type StoredRecord = {
+export type StoredRecord = {
   id: string;
   createdAt: string;
   updatedAt: string;
@@ -197,7 +197,7 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
 
   /** 깨진 값이면 빈 목록으로 본다 */
   private load(): StoredRecord[] {
-    const raw = this.storage.getItem(KEY);
+    const raw = this.storage.getItem(RECORDS_KEY);
     if (raw == null) return [];
     try {
       const parsed: unknown = JSON.parse(raw);
@@ -219,7 +219,7 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
   }
 
   private save(all: StoredRecord[]): void {
-    this.storage.setItem(KEY, JSON.stringify(all));
+    this.storage.setItem(RECORDS_KEY, JSON.stringify(all));
   }
 }
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type { BackupRepository } from '@/data/backup/BackupRepository';
 import type {
   SmokingRecord,
   SmokingRecordRepository,
@@ -41,8 +42,13 @@ function makeRecord(id: string, at: string): SmokingRecord {
   };
 }
 
-function makeRepos(initial: SmokingRecord[] = [], schedule?: { wake: string; sleep: string }) {
+function makeRepos(
+  initial: SmokingRecord[] = [],
+  schedule?: { wake: string; sleep: string },
+  profile?: { usualDailyQuantity: number; type: string },
+) {
   const store = [...initial];
+  const current = { schedule, profile };
   let seq = 0;
   const records = {
     add: jest.fn(async (input: { timeZone: string }) => {
@@ -61,12 +67,13 @@ function makeRepos(initial: SmokingRecord[] = [], schedule?: { wake: string; sle
     }),
   };
   const settings: SettingsRepository = {
-    get: jest.fn(async () =>
-      schedule ? { value: schedule, updatedAt: new Date() } : undefined,
-    ) as unknown as SettingsRepository['get'],
+    get: jest.fn(async (key: string) => {
+      const value = key === 'daySchedule' ? current.schedule : current.profile;
+      return value ? { value, updatedAt: new Date() } : undefined;
+    }) as unknown as SettingsRepository['get'],
     set: jest.fn(),
   };
-  return { records, settings };
+  return { records, settings, current };
 }
 
 async function renderToday(
@@ -78,6 +85,7 @@ async function renderToday(
       value={{
         settings: repos.settings,
         records: repos.records as unknown as SmokingRecordRepository,
+        backup: {} as BackupRepository, // 이 화면은 백업을 쓰지 않는다
       }}
     >
       <TodayScreen clock={clock} timeZone={TZ} />
@@ -96,6 +104,30 @@ afterEach(() => {
 });
 
 describe('TodayScreen', () => {
+  it('설정에서 하루 경계를 바꾸고 돌아오면 새 경계로 다시 묶는다', async () => {
+    // 서울 11/30 02:30. 기본 경계 03:00이면 어제 기록
+    const repos = makeRepos([makeRecord('early', '2026-11-29T17:30:00Z')]);
+    await renderToday(repos);
+    expect(await screen.findByText('기록 없음')).toBeOnTheScreen();
+
+    // 기상 05:00·취침 23:00 → 경계 02:00. 02:30은 오늘
+    repos.current.schedule = { wake: '05:00', sleep: '23:00' };
+    await act(async () => {
+      mockFocusCallbacks[mockFocusCallbacks.length - 1]?.();
+    });
+
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+  });
+
+  it('습관 프로필의 유형으로 기록한다 (없으면 기본)', async () => {
+    const repos = makeRepos([], undefined, { usualDailyQuantity: 10, type: 'heated' });
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+    await screen.findByText('1');
+    expect(repos.records.add).toHaveBeenCalledWith({ timeZone: TZ, type: 'heated' });
+  });
+
   it('reloads when focused again', async () => {
     const repos = makeRepos();
     await renderToday(repos);
@@ -133,7 +165,7 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('1')).toBeOnTheScreen();
     expect(screen.getByText(/기록했어요/)).toBeOnTheScreen();
     expect(repos.records.add).toHaveBeenCalledTimes(1);
-    expect(repos.records.add).toHaveBeenCalledWith({ timeZone: TZ });
+    expect(repos.records.add).toHaveBeenCalledWith({ timeZone: TZ, type: undefined });
     expect(spy).toHaveBeenCalledTimes(1);
   });
 

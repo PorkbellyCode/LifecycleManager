@@ -1,18 +1,15 @@
-import { DevMemoCard } from '@/ui/settings/DevMemoCard';
-import { PlaceholderScreen } from '@/ui/PlaceholderScreen';
+import { useRouter } from 'expo-router';
 
-export default function SettingsScreen() {
+import { BackupSection } from '@/ui/settings/BackupSection';
+import { SettingsScreen } from '@/ui/settings/SettingsScreen';
+
+export default function SettingsTab() {
+  const router = useRouter();
   return (
-    <PlaceholderScreen
-      title="설정"
-      subtitle="앱 설정과 내 데이터"
-      upcoming={[
-        '기상·취침 시간, 흡연량 (W05)',
-        '데이터 내보내기·가져오기 (W05)',
-        '알림 설정 (W07)',
-      ]}
-    >
-      <DevMemoCard />
-    </PlaceholderScreen>
+    <SettingsScreen
+      dataSection={(onChanged) => (
+        <BackupSection onChanged={onChanged} onDeletedAll={() => router.replace('/onboarding')} />
+      )}
+    />
   );
 }

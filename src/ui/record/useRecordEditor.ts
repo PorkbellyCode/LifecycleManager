@@ -24,7 +24,9 @@ import {
   type LogInputError,
 } from '@/domain/habit/logInput';
 import { onHabitLogged } from '@/domain/habit/onHabitLogged';
+import type { SettingsRepository } from '@/data/settings/SettingsRepository';
 import type { Clock } from '@/domain/shared/clock';
+import { readHabitProfile } from '@/ui/useHabitProfile';
 
 export type EditorMode = { kind: 'edit'; id: string } | { kind: 'new'; date?: LocalDate };
 
@@ -39,6 +41,7 @@ export function useRecordEditor(
   clock: Clock,
   timeZone: string,
   onDone: () => void,
+  settings?: SettingsRepository,
 ) {
   const [status, setStatus] = useState<EditorStatus>(mode.kind === 'edit' ? 'loading' : 'ready');
   const [date, setDate] = useState<LocalDate>(() => {
@@ -52,7 +55,12 @@ export function useRecordEditor(
     }
     return formatTimeOfDay(now);
   });
-  const [type, setType] = useState<SmokingType>('cigarette');
+  const [type, setTypeState] = useState<SmokingType>('cigarette');
+  const typeTouched = useRef(false);
+  const setType = useCallback((t: SmokingType) => {
+    typeTouched.current = true;
+    setTypeState(t);
+  }, []);
   const [quantity, setQuantity] = useState(1);
   const [trigger, setTrigger] = useState<string | null>(null);
   const [memo, setMemo] = useState('');
@@ -86,7 +94,7 @@ export function useRecordEditor(
           initialDateTime.current = { date: parts, time };
           setDate({ year: parts.year, month: parts.month, day: parts.day });
           setTimeText(time);
-          setType(found.type);
+          setTypeState(found.type);
           setQuantity(found.quantity);
           setTrigger(found.trigger);
           setMemo(found.memo ?? '');
@@ -103,6 +111,19 @@ export function useRecordEditor(
     // mode는 객체라 매 렌더 새로 만들어질 수 있으니 값으로 의존한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records, mode.kind, mode.kind === 'edit' ? mode.id : '', timeZone]);
+
+  // 새 기록의 기본 유형은 온보딩·설정에서 고른 유형 (사용자가 먼저 바꿨으면 건드리지 않는다)
+  const isNew = mode.kind === 'new';
+  useEffect(() => {
+    if (!isNew || !settings) return;
+    let cancelled = false;
+    void readHabitProfile(settings).then((profile) => {
+      if (!cancelled && profile && !typeTouched.current) setTypeState(profile.type);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isNew, settings]);
 
   const today = localDateTimeParts(clock.now(), timeZone);
   const canGoNext = compareLocalDate(date, today) < 0;
