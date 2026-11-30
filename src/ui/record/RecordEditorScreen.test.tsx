@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type { BackupRepository } from '@/data/backup/BackupRepository';
 import type {
   SmokingRecord,
   SmokingRecordRepository,
@@ -45,6 +46,7 @@ async function renderEditor(
       value={{
         settings: repos.settings,
         records: repos.records as unknown as SmokingRecordRepository,
+        backup: {} as BackupRepository, // 이 화면은 백업을 쓰지 않는다
       }}
     >
       <RecordEditorScreen mode={mode} clock={clock} timeZone={TZ} onDone={onDone} />

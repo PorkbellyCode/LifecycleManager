@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type { BackupRepository } from '@/data/backup/BackupRepository';
 import type {
   SmokingRecord,
   SmokingRecordRepository,
@@ -67,6 +68,7 @@ async function renderHistory(
       value={{
         settings: repos.settings,
         records: repos.records as unknown as SmokingRecordRepository,
+        backup: {} as BackupRepository, // 이 화면은 백업을 쓰지 않는다
       }}
     >
       <HistoryScreen

@@ -9,6 +9,7 @@ import { systemRandom } from '@/platform/systemRandom';
 // data → ui import는 여기 한 곳뿐이다 (준비 중·실패 화면)
 import { DataStatusScreen } from '@/ui/DataStatusScreen';
 
+import { SqliteBackupRepository } from './backup/SqliteBackupRepository';
 import migrations from './migrations/migrations';
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
 import { SqliteSmokingRecordRepository } from './records/SqliteSmokingRecordRepository';
@@ -56,6 +57,7 @@ function MigratedDataProvider({ db, children }: { db: ExpoDatabase; children: Re
     return {
       settings: new SqliteSettingsRepository(db, systemClock, ids),
       records: new SqliteSmokingRecordRepository(db, systemClock, ids),
+      backup: new SqliteBackupRepository(db, systemClock),
     };
   }, [db]);
 

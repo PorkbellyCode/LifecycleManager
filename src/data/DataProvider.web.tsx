@@ -5,6 +5,7 @@ import { systemClock } from '@/platform/systemClock';
 import { systemRandom } from '@/platform/systemRandom';
 
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
+import { KeyValueBackupRepository } from './backup/KeyValueBackupRepository';
 import { KeyValueSmokingRecordRepository } from './records/KeyValueSmokingRecordRepository';
 import {
   KeyValueSettingsRepository,
@@ -35,6 +36,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return {
       settings: new KeyValueSettingsRepository(storage, systemClock),
       records: new KeyValueSmokingRecordRepository(storage, systemClock, ids),
+      backup: new KeyValueBackupRepository(storage, systemClock, ids),
     };
   }, []);
   return (

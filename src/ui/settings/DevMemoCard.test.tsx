@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type { BackupRepository } from '@/data/backup/BackupRepository';
 import {
   KeyValueSettingsRepository,
   createMemoryStorage,
@@ -13,10 +14,11 @@ import { DevMemoCard } from './DevMemoCard';
 
 // 이 카드는 기록 저장소를 쓰지 않는다
 const records = {} as SmokingRecordRepository;
+const backup = {} as BackupRepository;
 
 function renderCard(settings: SettingsRepository) {
   return render(
-    <RepositoriesContext.Provider value={{ settings, records }}>
+    <RepositoriesContext.Provider value={{ settings, records, backup }}>
       <DevMemoCard />
     </RepositoriesContext.Provider>,
   );
