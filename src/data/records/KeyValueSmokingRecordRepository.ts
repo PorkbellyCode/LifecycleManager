@@ -2,14 +2,33 @@ import { toUtcIso, type Clock } from '@/domain/shared/clock';
 import type { IdGenerator } from '@/domain/shared/id';
 
 import type { KeyValueStorage } from '../settings/KeyValueSettingsRepository';
-import type {
-  NewSmokingRecord,
-  SmokingRecord,
-  SmokingRecordRepository,
-  SmokingType,
+import {
+  RecordNotFoundError,
+  type NewSmokingRecord,
+  type SmokingRecord,
+  type SmokingRecordPatch,
+  type SmokingRecordRepository,
+  type SmokingRecordRevision,
+  type SmokingType,
 } from './SmokingRecordRepository';
 
 const KEY = 'lifecycle.records.v1';
+const REVISIONS_KEY = 'lifecycle.recordRevisions.v1';
+
+/** 저장되는 수정 이력 한 건. before의 occurredAt은 UTC ISO 문자열. */
+type StoredRevision = {
+  id: string;
+  logId: string;
+  createdAt: string;
+  before: {
+    occurredAt: string;
+    timeZone: string;
+    quantity: number;
+    type: SmokingType;
+    trigger: string | null;
+    memo: string | null;
+  };
+};
 
 /** 저장되는 한 건. 시각은 모두 UTC ISO 문자열. 삭제한 기록도 남는다. */
 type StoredRecord = {
@@ -47,8 +66,8 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
       timeZone: input.timeZone,
       quantity: input.quantity ?? 1,
       type: input.type ?? 'cigarette',
-      trigger: null,
-      memo: null,
+      trigger: input.trigger ?? null,
+      memo: input.memo ?? null,
     };
     const all = this.load();
     all.push({
@@ -61,8 +80,8 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
       timeZone: record.timeZone,
       quantity: record.quantity,
       type: record.type,
-      trigger: null,
-      memo: null,
+      trigger: record.trigger,
+      memo: record.memo,
     });
     this.save(all);
     return record;
@@ -85,15 +104,82 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
             ? -1
             : 1,
       )
+      .map(toRecord);
+  }
+
+  async findById(id: string): Promise<SmokingRecord | null> {
+    const found = this.load().find((r) => r.id === id && r.deletedAt === null);
+    return found ? toRecord(found) : null;
+  }
+
+  async update(id: string, patch: SmokingRecordPatch): Promise<SmokingRecord> {
+    const all = this.load();
+    const target = all.find((r) => r.id === id && r.deletedAt === null);
+    if (!target) throw new RecordNotFoundError(id);
+    const current = toRecord(target);
+
+    const next = {
+      occurredAt: patch.occurredAt ?? current.occurredAt,
+      timeZone: patch.timeZone ?? current.timeZone,
+      quantity: patch.quantity ?? current.quantity,
+      type: patch.type ?? current.type,
+      trigger: patch.trigger !== undefined ? patch.trigger : current.trigger,
+      memo: patch.memo !== undefined ? patch.memo : current.memo,
+    };
+    const unchanged =
+      next.occurredAt.getTime() === current.occurredAt.getTime() &&
+      next.timeZone === current.timeZone &&
+      next.quantity === current.quantity &&
+      next.type === current.type &&
+      next.trigger === current.trigger &&
+      next.memo === current.memo;
+    if (unchanged) return current;
+
+    const nowIso = toUtcIso(this.clock.now());
+    // 이력을 먼저 저장한다: 이력만 남고 수정이 빠지는 쪽이 값을 잃는 쪽보다 낫다.
+    const revisions = this.loadRevisions();
+    revisions.push({
+      id: this.ids.next(),
+      logId: id,
+      createdAt: nowIso,
+      before: {
+        occurredAt: target.occurredAt,
+        timeZone: target.timeZone,
+        quantity: target.quantity,
+        type: target.type,
+        trigger: target.trigger,
+        memo: target.memo,
+      },
+    });
+    this.storage.setItem(REVISIONS_KEY, JSON.stringify(revisions));
+
+    target.updatedAt = nowIso;
+    target.occurredAt = toUtcIso(next.occurredAt);
+    target.timeZone = next.timeZone;
+    target.quantity = next.quantity;
+    target.type = next.type;
+    target.trigger = next.trigger;
+    target.memo = next.memo;
+    this.save(all);
+    return { ...current, ...next };
+  }
+
+  async listRevisions(id: string): Promise<SmokingRecordRevision[]> {
+    // 저장 순서가 곧 수정 순서다 (같은 시각에 고쳐도 순서 유지)
+    return this.loadRevisions()
+      .filter((r) => r.logId === id)
       .map((r) => ({
         id: r.id,
-        occurredAt: new Date(r.occurredAt),
-        recordedAt: new Date(r.recordedAt),
-        timeZone: r.timeZone,
-        quantity: r.quantity,
-        type: r.type,
-        trigger: r.trigger,
-        memo: r.memo,
+        logId: r.logId,
+        revisedAt: new Date(r.createdAt),
+        before: {
+          occurredAt: new Date(r.before.occurredAt),
+          timeZone: r.before.timeZone,
+          quantity: r.before.quantity,
+          type: r.before.type,
+          trigger: r.before.trigger,
+          memo: r.before.memo,
+        },
       }));
   }
 
@@ -120,7 +206,31 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
     }
   }
 
+  private loadRevisions(): StoredRevision[] {
+    const raw = this.storage.getItem(REVISIONS_KEY);
+    if (raw == null) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as StoredRevision[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
   private save(all: StoredRecord[]): void {
     this.storage.setItem(KEY, JSON.stringify(all));
   }
+}
+
+function toRecord(r: StoredRecord): SmokingRecord {
+  return {
+    id: r.id,
+    occurredAt: new Date(r.occurredAt),
+    recordedAt: new Date(r.recordedAt),
+    timeZone: r.timeZone,
+    quantity: r.quantity,
+    type: r.type,
+    trigger: r.trigger,
+    memo: r.memo,
+  };
 }
