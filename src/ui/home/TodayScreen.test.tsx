@@ -1,0 +1,193 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { RepositoriesContext } from '@/data/RepositoriesContext';
+import type {
+  SmokingRecord,
+  SmokingRecordRepository,
+} from '@/data/records/SmokingRecordRepository';
+import type { SettingsRepository } from '@/data/settings/SettingsRepository';
+import { dayRange, DEFAULT_DAY_SCHEDULE } from '@/domain/habit/day';
+import * as habitLogged from '@/domain/habit/onHabitLogged';
+import { FixedClock } from '@/domain/shared/clock';
+
+import { TodayScreen } from './TodayScreen';
+
+const TZ = 'Asia/Seoul';
+
+function makeRecord(id: string, at: string): SmokingRecord {
+  return {
+    id,
+    occurredAt: new Date(at),
+    recordedAt: new Date(at),
+    timeZone: TZ,
+    quantity: 1,
+    type: 'cigarette',
+    trigger: null,
+    memo: null,
+  };
+}
+
+function makeRepos(initial: SmokingRecord[] = [], schedule?: { wake: string; sleep: string }) {
+  const store = [...initial];
+  let seq = 0;
+  const records = {
+    add: jest.fn(async (input: { timeZone: string }) => {
+      seq += 1;
+      const r = makeRecord(`new-${seq}`, `2026-11-30T05:1${seq}:00Z`);
+      r.timeZone = input.timeZone;
+      store.push(r);
+      return r;
+    }),
+    listBetween: jest.fn(async (start: Date, end: Date) =>
+      store.filter((r) => r.occurredAt >= start && r.occurredAt < end),
+    ),
+    softDelete: jest.fn(async (id: string) => {
+      const i = store.findIndex((r) => r.id === id);
+      if (i >= 0) store.splice(i, 1);
+    }),
+  };
+  const settings: SettingsRepository = {
+    get: jest.fn(async () =>
+      schedule ? { value: schedule, updatedAt: new Date() } : undefined,
+    ) as unknown as SettingsRepository['get'],
+    set: jest.fn(),
+  };
+  return { records, settings };
+}
+
+async function renderToday(
+  repos: ReturnType<typeof makeRepos>,
+  clock = new FixedClock(new Date('2026-11-30T05:00:00Z')), // 서울 14:00
+) {
+  const utils = await render(
+    <RepositoriesContext.Provider
+      value={{
+        settings: repos.settings,
+        records: repos.records as unknown as SmokingRecordRepository,
+      }}
+    >
+      <TodayScreen clock={clock} timeZone={TZ} />
+    </RepositoriesContext.Provider>,
+  );
+  return { ...utils, clock };
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('TodayScreen', () => {
+  it('기록이 없으면 0과 기록 없음, 기록하기 버튼을 보여준다', async () => {
+    await renderToday(makeRepos());
+    expect(await screen.findByText('기록 없음')).toBeOnTheScreen();
+    expect(screen.getByText('0')).toBeOnTheScreen();
+    expect(screen.getByText('11월 30일 월요일')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '기록하기' })).toBeOnTheScreen();
+  });
+
+  it('기록하기를 누르면 저장하고 1과 안내를 보여준다', async () => {
+    const spy = jest.spyOn(habitLogged, 'onHabitLogged');
+    const repos = makeRepos();
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+    expect(screen.getByText(/기록했어요/)).toBeOnTheScreen();
+    expect(repos.records.add).toHaveBeenCalledTimes(1);
+    expect(repos.records.add).toHaveBeenCalledWith({ timeZone: TZ });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('연달아 두 번 누르면 두 개가 저장된다', async () => {
+    const repos = makeRepos();
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    const button = screen.getByRole('button', { name: '기록하기' });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+
+    expect(await screen.findByText('2')).toBeOnTheScreen();
+    expect(repos.records.add).toHaveBeenCalledTimes(2);
+  });
+
+  it('되돌리기는 기록을 지우고, 5초 뒤 안내가 사라진다', async () => {
+    const repos = makeRepos();
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+    await screen.findByText('1');
+    await fireEvent.press(screen.getByRole('button', { name: '되돌리기' }));
+
+    expect(await screen.findByText('0')).toBeOnTheScreen();
+    expect(repos.records.softDelete).toHaveBeenCalledWith('new-1');
+    expect(screen.queryByText(/기록했어요/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+    await screen.findByText(/기록했어요/);
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(screen.queryByText(/기록했어요/)).toBeNull();
+  });
+
+  it('하루 경계 전 새벽 기록은 오늘 개수에 넣지 않고, 조회 범위는 dayRange와 같다', async () => {
+    // 서울 02:00 (기본 일정 경계는 03:00이므로 전날)
+    const repos = makeRepos([makeRecord('early', '2026-11-29T17:00:00Z')]);
+    await renderToday(repos);
+    expect(await screen.findByText('기록 없음')).toBeOnTheScreen();
+    expect(screen.getByText('0')).toBeOnTheScreen();
+
+    const { start, end } = dayRange({ year: 2026, month: 11, day: 30 }, TZ, DEFAULT_DAY_SCHEDULE);
+    expect(repos.records.listBetween).toHaveBeenCalledWith(start, end);
+  });
+
+  it('화면을 켜 둔 채 경계를 넘으면 새 하루로 다시 조회한다', async () => {
+    const repos = makeRepos([makeRecord('a', '2026-11-30T05:00:00Z')]);
+    const { clock } = await renderToday(repos);
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+
+    // 서울 12/01 03:00 이후로
+    clock.advance(14 * 60 * 60 * 1000);
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+
+    expect(await screen.findByText('0')).toBeOnTheScreen();
+    expect(screen.getByText('12월 1일 화요일')).toBeOnTheScreen();
+  });
+
+  it('저장에 실패하면 알려 주고 앱은 계속 동작한다', async () => {
+    const repos = makeRepos();
+    repos.records.add.mockRejectedValueOnce(new Error('disk full'));
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    await fireEvent.press(screen.getByRole('button', { name: '기록하기' }));
+
+    const message = await screen.findByText('저장하지 못했어요');
+    expect(message).toBeOnTheScreen();
+    expect(message).toHaveProp('className', expect.stringContaining('text-muted'));
+    expect(screen.getByText('0')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '기록하기' })).toBeOnTheScreen();
+  });
+
+  it('저장된 기상·취침 일정으로 범위를 계산한다', async () => {
+    const repos = makeRepos([], { wake: '07:00', sleep: '02:00' });
+    await renderToday(repos);
+    await screen.findByText('기록 없음');
+
+    const { start, end } = dayRange({ year: 2026, month: 11, day: 30 }, TZ, {
+      wake: { hour: 7, minute: 0 },
+      sleep: { hour: 2, minute: 0 },
+    });
+    expect(repos.records.listBetween).toHaveBeenCalledWith(start, end);
+  });
+});

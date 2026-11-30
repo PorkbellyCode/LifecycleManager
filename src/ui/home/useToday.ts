@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import {
+  SMOKING_HABIT_ID,
+  type SmokingRecord,
+  type SmokingRecordRepository,
+} from '@/data/records/SmokingRecordRepository';
+import type { SettingsRepository } from '@/data/settings/SettingsRepository';
+import {
+  DEFAULT_DAY_SCHEDULE,
+  dayOf,
+  dayRange,
+  isSameLocalDate,
+  parseTimeOfDay,
+  type DaySchedule,
+  type LocalDate,
+} from '@/domain/habit/day';
+import { onHabitLogged } from '@/domain/habit/onHabitLogged';
+import type { Clock } from '@/domain/shared/clock';
+
+const TICK_MS = 60_000;
+const UNDO_MS = 5_000;
+
+export type TodayStatus = 'loading' | 'ready' | 'loadFailed';
+
+async function readSchedule(settings: SettingsRepository): Promise<DaySchedule> {
+  try {
+    const stored = await settings.get('daySchedule');
+    const value = stored?.value as { wake?: string; sleep?: string } | undefined;
+    if (value && typeof value.wake === 'string' && typeof value.sleep === 'string') {
+      return { wake: parseTimeOfDay(value.wake), sleep: parseTimeOfDay(value.sleep) };
+    }
+  } catch {
+    // 읽지 못하거나 형식이 틀리면 기본 일정
+  }
+  return DEFAULT_DAY_SCHEDULE;
+}
+
+/** 오늘(사용자의 기상·취침 기준 하루) 기록과 기록하기·되돌리기. */
+export function useToday(
+  records: SmokingRecordRepository,
+  settings: SettingsRepository,
+  clock: Clock,
+  timeZone: string,
+) {
+  const [day, setDay] = useState<LocalDate>(() =>
+    dayOf(clock.now(), timeZone, DEFAULT_DAY_SCHEDULE),
+  );
+  const [list, setList] = useState<SmokingRecord[]>([]);
+  const [status, setStatus] = useState<TodayStatus>('loading');
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [lastLoggedId, setLastLoggedId] = useState<string | null>(null);
+
+  const scheduleRef = useRef<DaySchedule>(DEFAULT_DAY_SCHEDULE);
+  const dayRef = useRef<LocalDate>(day);
+  const mounted = useRef(true);
+  const requestSeq = useRef(0);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearUndoTimer = useCallback(() => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+  }, []);
+
+  const reload = useCallback(
+    async (target: LocalDate) => {
+      const seq = ++requestSeq.current;
+      const { start, end } = dayRange(target, timeZone, scheduleRef.current);
+      try {
+        const rows = await records.listBetween(start, end);
+        if (!mounted.current || seq !== requestSeq.current) return;
+        setList(rows);
+        setStatus('ready');
+      } catch {
+        if (!mounted.current || seq !== requestSeq.current) return;
+        setStatus('loadFailed');
+      }
+    },
+    [records, timeZone],
+  );
+
+  useEffect(() => {
+    mounted.current = true;
+    let cancelled = false;
+    (async () => {
+      scheduleRef.current = await readSchedule(settings);
+      if (cancelled) return;
+      const today = dayOf(clock.now(), timeZone, scheduleRef.current);
+      dayRef.current = today;
+      setDay(today);
+      await reload(today);
+    })();
+
+    const timer = setInterval(() => {
+      const today = dayOf(clock.now(), timeZone, scheduleRef.current);
+      if (isSameLocalDate(today, dayRef.current)) return;
+      dayRef.current = today;
+      setDay(today);
+      setLastLoggedId(null);
+      void reload(today);
+    }, TICK_MS);
+
+    return () => {
+      cancelled = true;
+      mounted.current = false;
+      clearInterval(timer);
+      clearUndoTimer();
+    };
+  }, [settings, clock, timeZone, reload, clearUndoTimer]);
+
+  const add = useCallback(async () => {
+    setSaveFailed(false);
+    try {
+      const saved = await records.add({ timeZone });
+      if (!mounted.current) return;
+      onHabitLogged({ habitId: SMOKING_HABIT_ID, logId: saved.id, occurredAt: saved.occurredAt });
+      await reload(dayRef.current);
+      if (!mounted.current) return;
+      setLastLoggedId(saved.id);
+      clearUndoTimer();
+      undoTimer.current = setTimeout(() => {
+        undoTimer.current = null;
+        if (mounted.current) setLastLoggedId(null);
+      }, UNDO_MS);
+    } catch {
+      if (mounted.current) setSaveFailed(true);
+    }
+  }, [records, timeZone, reload, clearUndoTimer]);
+
+  const undo = useCallback(async () => {
+    if (!lastLoggedId) return;
+    const id = lastLoggedId;
+    clearUndoTimer();
+    setLastLoggedId(null);
+    try {
+      await records.softDelete(id);
+      await reload(dayRef.current);
+    } catch {
+      if (mounted.current) setSaveFailed(true);
+    }
+  }, [lastLoggedId, records, reload, clearUndoTimer]);
+
+  return { day, records: list, status, saveFailed, canUndo: lastLoggedId !== null, add, undo };
+}
