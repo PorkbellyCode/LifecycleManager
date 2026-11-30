@@ -24,7 +24,7 @@ const TABULAR = { fontVariant: ['tabular-nums' as const] };
 const ERROR_TEXT: Record<LogInputError, string> = {
   timeFormat: '시각을 14:05처럼 적어 주세요',
   future: '지금보다 나중 시각은 저장할 수 없어요',
-  quantity: '수량은 1~20 사이로 적어 주세요',
+  quantity: `수량은 1~${MAX_QUANTITY} 사이로 적어 주세요`,
   memoTooLong: '메모는 200자까지 적을 수 있어요',
 };
 
@@ -130,7 +130,7 @@ export function RecordEditorScreen({ mode, clock = systemClock, timeZone, onDone
       ) : null}
 
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-8 pt-2">
-        <View className="bg-fill/40 overflow-hidden rounded-2xl border border-line">
+        <View className="overflow-hidden rounded-2xl border border-line bg-fill">
           <Row label="날짜">
             <View className="flex-row items-center">
               <Pressable
@@ -226,9 +226,9 @@ export function RecordEditorScreen({ mode, clock = systemClock, timeZone, onDone
                 return (
                   <Pressable
                     key={t.key}
-                    accessibilityRole="radio"
+                    accessibilityRole="checkbox"
                     accessibilityLabel={t.label}
-                    accessibilityState={{ selected }}
+                    accessibilityState={{ checked: selected }}
                     onPress={() => e.toggleTrigger(t.key)}
                     className={`mb-2 mr-2 h-9 items-center justify-center rounded-full px-4 ${
                       selected ? 'bg-ink' : 'bg-fill'

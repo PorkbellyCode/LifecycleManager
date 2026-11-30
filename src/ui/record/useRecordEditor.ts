@@ -17,7 +17,12 @@ import {
   parseTimeOfDay,
   type LocalDate,
 } from '@/domain/habit/day';
-import { normalizeMemo, validateLogInput, type LogInputError } from '@/domain/habit/logInput';
+import {
+  MAX_QUANTITY,
+  normalizeMemo,
+  validateLogInput,
+  type LogInputError,
+} from '@/domain/habit/logInput';
 import { onHabitLogged } from '@/domain/habit/onHabitLogged';
 import type { Clock } from '@/domain/shared/clock';
 
@@ -60,35 +65,37 @@ export function useRecordEditor(
   const original = useRef<SmokingRecord | null>(null);
   const initialDateTime = useRef<{ date: LocalDate; time: string } | null>(null);
   const mounted = useRef(true);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
-    if (mode.kind !== 'edit') return;
-    const id = mode.id;
     let cancelled = false;
-    (async () => {
-      try {
-        const found = await records.findById(id);
-        if (cancelled) return;
-        if (!found) {
-          setStatus('notFound');
-          return;
+    if (mode.kind === 'edit') {
+      const id = mode.id;
+      (async () => {
+        try {
+          const found = await records.findById(id);
+          if (cancelled) return;
+          if (!found) {
+            setStatus('notFound');
+            return;
+          }
+          const parts = localDateTimeParts(found.occurredAt, timeZone);
+          const time = formatTimeOfDay(parts);
+          original.current = found;
+          initialDateTime.current = { date: parts, time };
+          setDate({ year: parts.year, month: parts.month, day: parts.day });
+          setTimeText(time);
+          setType(found.type);
+          setQuantity(found.quantity);
+          setTrigger(found.trigger);
+          setMemo(found.memo ?? '');
+          setStatus('ready');
+        } catch {
+          if (!cancelled) setStatus('notFound');
         }
-        const parts = localDateTimeParts(found.occurredAt, timeZone);
-        const time = formatTimeOfDay(parts);
-        original.current = found;
-        initialDateTime.current = { date: parts, time };
-        setDate({ year: parts.year, month: parts.month, day: parts.day });
-        setTimeText(time);
-        setType(found.type);
-        setQuantity(found.quantity);
-        setTrigger(found.trigger);
-        setMemo(found.memo ?? '');
-        setStatus('ready');
-      } catch {
-        if (!cancelled) setStatus('notFound');
-      }
-    })();
+      })();
+    }
     return () => {
       cancelled = true;
       mounted.current = false;
@@ -108,14 +115,14 @@ export function useRecordEditor(
   }, [clock, timeZone]);
 
   const decQuantity = useCallback(() => setQuantity((q) => Math.max(1, q - 1)), []);
-  const incQuantity = useCallback(() => setQuantity((q) => Math.min(20, q + 1)), []);
+  const incQuantity = useCallback(() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1)), []);
   const toggleTrigger = useCallback(
     (key: string) => setTrigger((cur) => (cur === key ? null : key)),
     [],
   );
 
   const save = useCallback(async () => {
-    if (saving) return;
+    if (savingRef.current) return;
     const orig = original.current;
     const initial = initialDateTime.current;
 
@@ -137,6 +144,7 @@ export function useRecordEditor(
     if (found.length > 0 || occurredAt === null) return;
 
     const normalizedMemo = normalizeMemo(memo);
+    savingRef.current = true;
     setSaving(true);
     try {
       if (mode.kind === 'edit') {
@@ -174,28 +182,17 @@ export function useRecordEditor(
     } catch {
       if (mounted.current) setSaveFailed(true);
     } finally {
+      savingRef.current = false;
       if (mounted.current) setSaving(false);
     }
-  }, [
-    saving,
-    date,
-    timeText,
-    timeZone,
-    quantity,
-    memo,
-    type,
-    trigger,
-    mode.kind,
-    records,
-    clock,
-    onDone,
-  ]);
+  }, [date, timeText, timeZone, quantity, memo, type, trigger, mode.kind, records, clock, onDone]);
 
   const askDelete = useCallback(() => setConfirmingDelete(true), []);
   const cancelDelete = useCallback(() => setConfirmingDelete(false), []);
   const confirmDelete = useCallback(async () => {
     const orig = original.current;
-    if (!orig || saving) return;
+    if (!orig || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       await records.softDelete(orig.id);
@@ -206,9 +203,10 @@ export function useRecordEditor(
         setConfirmingDelete(false);
       }
     } finally {
+      savingRef.current = false;
       if (mounted.current) setSaving(false);
     }
-  }, [records, saving, onDone]);
+  }, [records, onDone]);
 
   return {
     status,

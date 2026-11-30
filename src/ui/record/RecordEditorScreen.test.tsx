@@ -69,7 +69,7 @@ describe('RecordEditorScreen', () => {
 
     await fireEvent.changeText(screen.getByLabelText('시각'), '01:30');
     await fireEvent.press(screen.getByRole('button', { name: '수량 늘리기' }));
-    await fireEvent.press(screen.getByRole('radio', { name: '커피' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: '커피' }));
     await fireEvent.changeText(screen.getByLabelText('메모'), '  산책 후 ');
     await fireEvent.press(screen.getByRole('button', { name: '저장' }));
 
@@ -179,6 +179,16 @@ describe('RecordEditorScreen', () => {
     expect(repos.records.add).toHaveBeenCalledWith(
       expect.objectContaining({ occurredAt: new Date('2026-11-30T05:00:00Z') }),
     );
+  });
+
+  it('trigger chips are checkboxes that can be toggled off', async () => {
+    await renderEditor(makeRepos(), { kind: 'new' });
+    const chip = (await screen.findAllByRole('checkbox'))[0]!;
+    expect(chip).not.toBeChecked();
+    await fireEvent.press(chip);
+    expect(screen.getAllByRole('checkbox')[0]!).toBeChecked();
+    await fireEvent.press(screen.getAllByRole('checkbox')[0]!);
+    expect(screen.getAllByRole('checkbox')[0]!).not.toBeChecked();
   });
 
   it('shows 기록을 찾지 못했어요 for missing record', async () => {

@@ -19,7 +19,7 @@ type Props = {
   clock?: Clock;
   timeZone?: string;
   onOpenRecord?: (id: string) => void;
-  onAddRecord?: (day: LocalDate) => void;
+  onAddRecord?: () => void;
 };
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
@@ -90,7 +90,7 @@ export function HistoryScreen({ clock = systemClock, timeZone, onOpenRecord, onA
           accessibilityRole="button"
           accessibilityLabel="지난 기록 추가"
           hitSlop={12}
-          onPress={() => onAddRecord?.(history.today)}
+          onPress={() => onAddRecord?.()}
           className="h-10 w-10 items-center justify-center active:opacity-60"
         >
           <Ionicons name="add" size={28} color={colors.primary} />

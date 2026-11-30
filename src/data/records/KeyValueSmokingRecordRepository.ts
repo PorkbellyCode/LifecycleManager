@@ -137,6 +137,7 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
 
     const nowIso = toUtcIso(this.clock.now());
     // 이력을 먼저 저장한다: 이력만 남고 수정이 빠지는 쪽이 값을 잃는 쪽보다 낫다.
+    const nextOccurredAtIso = toUtcIso(next.occurredAt); // 잘못된 날짜면 리비전을 쓰기 전에 던진다
     const revisions = this.loadRevisions();
     revisions.push({
       id: this.ids.next(),
@@ -154,7 +155,7 @@ export class KeyValueSmokingRecordRepository implements SmokingRecordRepository 
     this.storage.setItem(REVISIONS_KEY, JSON.stringify(revisions));
 
     target.updatedAt = nowIso;
-    target.occurredAt = toUtcIso(next.occurredAt);
+    target.occurredAt = nextOccurredAtIso;
     target.timeZone = next.timeZone;
     target.quantity = next.quantity;
     target.type = next.type;

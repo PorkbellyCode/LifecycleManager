@@ -130,7 +130,19 @@ describe('HistoryScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '오후 2:00 기록 수정' }));
     expect(onOpenRecord).toHaveBeenCalledWith('r1');
     await fireEvent.press(screen.getByRole('button', { name: '지난 기록 추가' }));
-    expect(onAddRecord).toHaveBeenCalledWith({ year: 2026, month: 11, day: 30 });
+    // 날짜를 넘기지 않는다: 편집기가 '지금'(달력 날짜·현재 시각)을 기본값으로 쓴다
+    expect(onAddRecord).toHaveBeenCalledWith();
+  });
+
+  it('+ after midnight (before wake) passes no day so the editor can use now', async () => {
+    const onAddRecord = jest.fn();
+    const repos = makeRepos([], { wake: '03:00', sleep: '23:00' });
+    await renderHistory(repos, {
+      onAddRecord,
+      clock: new FixedClock(new Date('2026-11-30T16:30:00Z')), // 서울 12/1 01:30
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '지난 기록 추가' }));
+    expect(onAddRecord).toHaveBeenCalledWith();
   });
 
   it('reloads when focused again', async () => {
