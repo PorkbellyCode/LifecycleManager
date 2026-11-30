@@ -96,6 +96,20 @@ describe('dayRange', () => {
   });
 });
 
+describe('dayOf와 dayRange의 일관성 (서머타임 주간)', () => {
+  const weeks = [
+    [d(2026, 3, 7), d(2026, 3, 8), d(2026, 3, 9)],
+    [d(2026, 10, 31), d(2026, 11, 1), d(2026, 11, 2)],
+  ];
+  for (const day of weeks.flat()) {
+    it(`${day.year}-${day.month}-${day.day}: 구간 양 끝이 그 날에 속한다`, () => {
+      const r = dayRange(day, LA, DEFAULT_DAY_SCHEDULE);
+      expect(dayOf(r.start, LA, DEFAULT_DAY_SCHEDULE)).toEqual(day);
+      expect(dayOf(new Date(r.end.getTime() - 1), LA, DEFAULT_DAY_SCHEDULE)).toEqual(day);
+    });
+  }
+});
+
 describe('날짜 헬퍼', () => {
   it('addDays', () => {
     expect(addDays(d(2026, 12, 31), 1)).toEqual(d(2027, 1, 1));

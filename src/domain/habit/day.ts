@@ -85,11 +85,11 @@ export function localDateTimeParts(instant: Date, timeZone: string): LocalDate &
   };
 }
 
-/** 순간이 속한 "하루". 현지 시각에서 경계 분을 뺀 순간의 현지 날짜. */
+/** 순간이 속한 "하루". 현지 시각이 경계 시각 이전이면 전날, 아니면 그 날짜. */
 export function dayOf(instant: Date, timeZone: string, schedule: DaySchedule): LocalDate {
-  const shifted = new Date(instant.getTime() - dayBoundaryMinutes(schedule) * MINUTE_MS);
-  const { year, month, day } = localDateTimeParts(shifted, timeZone);
-  return { year, month, day };
+  const p = localDateTimeParts(instant, timeZone);
+  const date = { year: p.year, month: p.month, day: p.day };
+  return toMinutes(p) < dayBoundaryMinutes(schedule) ? addDays(date, -1) : date;
 }
 
 /** 현지 시각이 UTC였다면 가리킬 ms 값. */
