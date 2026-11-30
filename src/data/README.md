@@ -4,8 +4,9 @@ Drizzle 스키마, 마이그레이션, Repository. 화면에서 SQL·Drizzle을 
 
 ```
 schema/        테이블 정의. common.ts의 commonColumns()를 모든 테이블에 쓴다
-migrations/    drizzle-kit이 만든 마이그레이션 (손으로 고치지 않는다)
+migrations/    drizzle-kit이 만든 마이그레이션 (손으로 고치지 않는다. 예외: 0001 끝의 smoking 습관 기본 행 INSERT)
 settings/      SettingsRepository 인터페이스 + SQLite 구현 + 웹 미리보기용 구현
+records/       SmokingRecordRepository (기록 추가·기간 조회·소프트 삭제) + SQLite 구현 + 웹 미리보기용 구현
 testing/       Jest 전용: Node 인메모리 SQLite(better-sqlite3)에 마이그레이션 적용
 DataProvider   앱 시작 시 DB 열기 → 마이그레이션 적용 → Repository 내려주기
 ```
