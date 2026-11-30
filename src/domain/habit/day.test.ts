@@ -5,7 +5,9 @@ import {
   dayBoundaryMinutes,
   dayOf,
   dayRange,
+  formatTimeOfDay,
   isSameLocalDate,
+  localDateTimeToInstant,
   localDateTimeParts,
   parseTimeOfDay,
   type DaySchedule,
@@ -174,5 +176,24 @@ describe('날짜 헬퍼', () => {
     expect(compareLocalDate(d(2026, 1, 1), d(2026, 1, 1))).toBe(0);
     expect(isSameLocalDate(d(2026, 1, 1), d(2026, 1, 1))).toBe(true);
     expect(isSameLocalDate(d(2026, 1, 1), d(2026, 1, 2))).toBe(false);
+  });
+});
+
+describe('localDateTimeToInstant', () => {
+  it('서울 현지 날짜·시각을 순간으로 바꾼다', () => {
+    expect(localDateTimeToInstant(d(2026, 11, 30), t(1, 30), SEOUL).toISOString()).toBe(
+      '2026-11-29T16:30:00.000Z',
+    );
+  });
+  it('봄 전환의 틈은 틈 직후 첫 순간', () => {
+    expect(localDateTimeToInstant(d(2026, 3, 8), t(2, 30), LA).toISOString()).toBe(
+      '2026-03-08T10:00:00.000Z',
+    );
+  });
+});
+
+describe('formatTimeOfDay', () => {
+  it('두 자리로 맞춘다', () => {
+    expect(formatTimeOfDay({ hour: 7, minute: 5 })).toBe('07:05');
   });
 });

@@ -154,6 +154,16 @@ function zonedToInstant(day: LocalDate, minutes: number, timeZone: string): Date
   return new Date(hi);
 }
 
+/** 현지 날짜·시각 → 순간. 겹치는 시각은 이른 순간, 존재하지 않는 시각은 틈 직후 첫 순간. */
+export function localDateTimeToInstant(date: LocalDate, time: TimeOfDay, timeZone: string): Date {
+  return zonedToInstant(date, toMinutes(time), timeZone);
+}
+
+/** { hour: 7, minute: 5 } → "07:05". */
+export function formatTimeOfDay(t: TimeOfDay): string {
+  return `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`;
+}
+
 /** 그 "하루"의 [start, end) 구간. */
 export function dayRange(
   day: LocalDate,
