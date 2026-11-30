@@ -12,30 +12,17 @@ import {
   dayOf,
   dayRange,
   isSameLocalDate,
-  parseTimeOfDay,
   type DaySchedule,
   type LocalDate,
 } from '@/domain/habit/day';
 import { onHabitLogged } from '@/domain/habit/onHabitLogged';
 import type { Clock } from '@/domain/shared/clock';
+import { readDaySchedule } from '@/ui/useDaySchedule';
 
 const TICK_MS = 60_000;
 const UNDO_MS = 5_000;
 
 export type TodayStatus = 'loading' | 'ready' | 'loadFailed';
-
-async function readSchedule(settings: SettingsRepository): Promise<DaySchedule> {
-  try {
-    const stored = await settings.get('daySchedule');
-    const value = stored?.value as { wake?: string; sleep?: string } | undefined;
-    if (value && typeof value.wake === 'string' && typeof value.sleep === 'string') {
-      return { wake: parseTimeOfDay(value.wake), sleep: parseTimeOfDay(value.sleep) };
-    }
-  } catch {
-    // 읽지 못하거나 형식이 틀리면 기본 일정
-  }
-  return DEFAULT_DAY_SCHEDULE;
-}
 
 /** 오늘(사용자의 기상·취침 기준 하루) 기록과 기록하기·되돌리기. */
 export function useToday(
@@ -95,7 +82,7 @@ export function useToday(
     mounted.current = true;
     let cancelled = false;
     (async () => {
-      scheduleRef.current = await readSchedule(settings);
+      scheduleRef.current = await readDaySchedule(settings);
       if (cancelled) return;
       const today = dayOf(clock.now(), timeZone, scheduleRef.current);
       dayRef.current = today;
