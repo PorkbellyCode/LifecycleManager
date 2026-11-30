@@ -11,6 +11,7 @@ import { DataStatusScreen } from '@/ui/DataStatusScreen';
 
 import migrations from './migrations/migrations';
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
+import { SqliteSmokingRecordRepository } from './records/SqliteSmokingRecordRepository';
 import * as schema from './schema';
 import { SqliteSettingsRepository } from './settings/SqliteSettingsRepository';
 
@@ -24,7 +25,12 @@ let database: ExpoDatabase | undefined;
 /** DB를 연다. 성공한 연결만 기억하고, 실패는 다음에 다시 시도할 수 있게 기억하지 않는다. */
 function openDatabase(): OpenResult {
   try {
-    database ??= drizzle(openDatabaseSync(DATABASE_NAME), { schema });
+    if (!database) {
+      const client = openDatabaseSync(DATABASE_NAME);
+      // SQLite는 연결마다 외래 키 검사가 꺼져 있다. 테스트(better-sqlite3)와 같게 켠다.
+      client.execSync('PRAGMA foreign_keys = ON');
+      database = drizzle(client, { schema });
+    }
     return { db: database };
   } catch (e) {
     return { error: e instanceof Error ? e : new Error(String(e)) };
@@ -47,7 +53,10 @@ function MigratedDataProvider({ db, children }: { db: ExpoDatabase; children: Re
 
   const repositories = useMemo<Repositories>(() => {
     const ids = new UuidV7Generator(systemClock, systemRandom);
-    return { settings: new SqliteSettingsRepository(db, systemClock, ids) };
+    return {
+      settings: new SqliteSettingsRepository(db, systemClock, ids),
+      records: new SqliteSmokingRecordRepository(db, systemClock, ids),
+    };
   }, [db]);
 
   if (error) return <DataStatusScreen error={error} />;

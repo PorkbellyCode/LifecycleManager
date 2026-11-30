@@ -1,8 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
 
+import { UuidV7Generator } from '@/domain/shared/id';
 import { systemClock } from '@/platform/systemClock';
+import { systemRandom } from '@/platform/systemRandom';
 
 import { RepositoriesContext, type Repositories } from './RepositoriesContext';
+import { KeyValueSmokingRecordRepository } from './records/KeyValueSmokingRecordRepository';
 import {
   KeyValueSettingsRepository,
   createMemoryStorage,
@@ -26,10 +29,14 @@ function browserStorage(): KeyValueStorage {
  * (KeyValueSettingsRepository 주석 참고). 화면 코드는 네이티브와 똑같다.
  */
 export function DataProvider({ children }: { children: ReactNode }) {
-  const repositories = useMemo<Repositories>(
-    () => ({ settings: new KeyValueSettingsRepository(browserStorage(), systemClock) }),
-    [],
-  );
+  const repositories = useMemo<Repositories>(() => {
+    const storage = browserStorage();
+    const ids = new UuidV7Generator(systemClock, systemRandom);
+    return {
+      settings: new KeyValueSettingsRepository(storage, systemClock),
+      records: new KeyValueSmokingRecordRepository(storage, systemClock, ids),
+    };
+  }, []);
   return (
     <RepositoriesContext.Provider value={repositories}>{children}</RepositoriesContext.Provider>
   );

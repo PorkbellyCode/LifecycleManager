@@ -5,6 +5,11 @@
 export type SettingValues = {
   /** 개발용: 저장이 앱 재시작 뒤에도 남는지 확인하는 메모 (W02) */
   devMemo: string;
+  /**
+   * 하루의 기준이 되는 기상·취침 시각 ("HH:MM", 24시간제).
+   * W05 온보딩에서 사용자가 정한다. 그 전에는 홈이 domain의 DEFAULT_DAY_SCHEDULE을 쓴다.
+   */
+  daySchedule: { wake: string; sleep: string };
 };
 
 export type SettingKey = keyof SettingValues;

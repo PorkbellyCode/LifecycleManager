@@ -33,7 +33,7 @@ function loadDataProvider(): (props: { children: ReactElement }) => ReactElement
 
 describe('DataProvider', () => {
   beforeEach(() => {
-    mockOpenDatabaseSync.mockReset().mockReturnValue({});
+    mockOpenDatabaseSync.mockReset().mockReturnValue({ execSync: jest.fn() });
     mockUseMigrations.mockReset().mockReturnValue({ success: true, error: undefined });
   });
 

@@ -4,8 +4,9 @@ Drizzle 스키마, 마이그레이션, Repository. 화면에서 SQL·Drizzle을 
 
 ```
 schema/        테이블 정의. common.ts의 commonColumns()를 모든 테이블에 쓴다
-migrations/    drizzle-kit이 만든 마이그레이션 (손으로 고치지 않는다)
+migrations/    drizzle-kit이 만든 마이그레이션 (손으로 고치지 않는다. 예외: 0001 끝의 smoking 습관 기본 행 INSERT)
 settings/      SettingsRepository 인터페이스 + SQLite 구현 + 웹 미리보기용 구현
+records/       SmokingRecordRepository (기록 추가·기간 조회·소프트 삭제) + SQLite 구현 + 웹 미리보기용 구현
 testing/       Jest 전용: Node 인메모리 SQLite(better-sqlite3)에 마이그레이션 적용
 DataProvider   앱 시작 시 DB 열기 → 마이그레이션 적용 → Repository 내려주기
 ```
@@ -18,6 +19,8 @@ DataProvider   앱 시작 시 DB 열기 → 마이그레이션 적용 → Reposi
 - 지우지 않는다. 기록은 `deleted_at`, 계획은 Revision으로 이력을 남긴다.
 
 ## 스키마를 바꿀 때
+
+> 기기에서도 `PRAGMA foreign_keys = ON`이다. drizzle-kit이 부모 테이블(`habit`, `habit_log`)을 다시 만드는 마이그레이션을 만들면 트랜잭션 안이라 FK를 끌 수 없어 실패한다. 테스트가 먼저 잡으니, 그때는 마이그레이션을 손으로 나눈다.
 
 1. `schema/`를 고친다.
 2. `npm run db:generate` → `migrations/`에 새 파일이 생긴다.

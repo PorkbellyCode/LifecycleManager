@@ -5,14 +5,18 @@ import {
   KeyValueSettingsRepository,
   createMemoryStorage,
 } from '@/data/settings/KeyValueSettingsRepository';
+import type { SmokingRecordRepository } from '@/data/records/SmokingRecordRepository';
 import type { SettingsRepository } from '@/data/settings/SettingsRepository';
 import { FixedClock } from '@/domain/shared/clock';
 
 import { DevMemoCard } from './DevMemoCard';
 
+// 이 카드는 기록 저장소를 쓰지 않는다
+const records = {} as SmokingRecordRepository;
+
 function renderCard(settings: SettingsRepository) {
   return render(
-    <RepositoriesContext.Provider value={{ settings }}>
+    <RepositoriesContext.Provider value={{ settings, records }}>
       <DevMemoCard />
     </RepositoriesContext.Provider>,
   );
