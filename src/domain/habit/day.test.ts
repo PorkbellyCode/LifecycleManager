@@ -19,6 +19,7 @@ const d = (year: number, month: number, day: number) => ({ year, month, day });
 describe('parseTimeOfDay', () => {
   it('HH:mm 문자열을 읽는다', () => {
     expect(parseTimeOfDay('07:30')).toEqual({ hour: 7, minute: 30 });
+    expect(parseTimeOfDay('7:30')).toEqual({ hour: 7, minute: 30 });
   });
   it('잘못된 값은 throw', () => {
     expect(() => parseTimeOfDay('25:00')).toThrow();
@@ -97,17 +98,36 @@ describe('dayRange', () => {
 });
 
 describe('dayOf와 dayRange의 일관성 (서머타임 주간)', () => {
+  const schedules: [string, DaySchedule][] = [
+    ['기본', DEFAULT_DAY_SCHEDULE],
+    ['22:00~07:00 (경계 02:30, 봄 틈 안)', sched(22, 7)],
+    ['00:00~03:00 (경계 01:30, 가을 겹침 안)', sched(0, 3)],
+  ];
   const weeks = [
     [d(2026, 3, 7), d(2026, 3, 8), d(2026, 3, 9)],
     [d(2026, 10, 31), d(2026, 11, 1), d(2026, 11, 2)],
   ];
-  for (const day of weeks.flat()) {
-    it(`${day.year}-${day.month}-${day.day}: 구간 양 끝이 그 날에 속한다`, () => {
-      const r = dayRange(day, LA, DEFAULT_DAY_SCHEDULE);
-      expect(dayOf(r.start, LA, DEFAULT_DAY_SCHEDULE)).toEqual(day);
-      expect(dayOf(new Date(r.end.getTime() - 1), LA, DEFAULT_DAY_SCHEDULE)).toEqual(day);
-    });
+  for (const [name, schedule] of schedules) {
+    for (const week of weeks) {
+      it(`${name}: ${week[0]!.month}/${week[0]!.day}~ 구간 양 끝이 그 날이고 이어진다`, () => {
+        for (const day of week) {
+          const r = dayRange(day, LA, schedule);
+          expect(dayOf(r.start, LA, schedule)).toEqual(day);
+          expect(dayOf(new Date(r.end.getTime() - 1), LA, schedule)).toEqual(day);
+          expect(r.end.getTime()).toBeGreaterThan(r.start.getTime());
+          expect(r.end.getTime()).toBe(dayRange(addDays(day, 1), LA, schedule).start.getTime());
+        }
+      });
+    }
   }
+  it('봄 틈에 걸친 경계는 틈 직후(03:00 PDT)로 푼다', () => {
+    const r = dayRange(d(2026, 3, 8), LA, sched(22, 7));
+    expect(r.start.toISOString()).toBe('2026-03-08T10:00:00.000Z');
+  });
+  it('가을 겹침에 걸친 경계는 이른 순간(PDT)으로 푼다', () => {
+    const r = dayRange(d(2026, 11, 1), LA, sched(0, 3));
+    expect(r.start.toISOString()).toBe('2026-11-01T08:30:00.000Z');
+  });
 });
 
 describe('날짜 헬퍼', () => {

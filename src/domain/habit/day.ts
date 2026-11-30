@@ -9,6 +9,8 @@ export type DaySchedule = { wake: TimeOfDay; sleep: TimeOfDay };
 /** 달력 날짜. month는 1~12. */
 export type LocalDate = { year: number; month: number; day: number };
 
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 const DAY_MINUTES = 1440;
 
 /** 일정이 설정되지 않았을 때의 기본값. */
@@ -97,13 +99,28 @@ function localAsUtcMs(instant: Date, timeZone: string): number {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
 }
 
-/** 현지 (날짜, 분) → 순간. 오프셋을 구해 빼고, 오프셋이 달라지면 한 번 보정한다. */
+/**
+ * 현지 (날짜, 분) → 순간.
+ * 겹치는 시각(가을 전환)은 이른 순간, 존재하지 않는 시각(봄 전환의 틈)은 틈 직후 첫 순간으로 푼다.
+ */
 function zonedToInstant(day: LocalDate, minutes: number, timeZone: string): Date {
   const asUtc = Date.UTC(day.year, day.month - 1, day.day, 0, minutes);
-  const offset1 = localAsUtcMs(new Date(asUtc), timeZone) - asUtc;
-  const first = asUtc - offset1;
-  const offset2 = localAsUtcMs(new Date(first), timeZone) - first;
-  return new Date(offset2 === offset1 ? first : asUtc - offset2);
+  const offsetAt = (ms: number) => localAsUtcMs(new Date(ms), timeZone) - ms;
+  // 전후 하루의 오프셋이 전환 전·후 오프셋이다.
+  const offsets = [offsetAt(asUtc - DAY_MS), offsetAt(asUtc + DAY_MS)];
+  const valid = offsets
+    .map((o) => asUtc - o)
+    .filter((t) => localAsUtcMs(new Date(t), timeZone) === asUtc);
+  if (valid.length > 0) return new Date(Math.min(...valid));
+  // 틈: 현지 시각이 asUtc 미만인 순간(lo)과 이상인 순간(hi) 사이에서 전환 순간을 찾는다.
+  let lo = asUtc - Math.max(...offsets);
+  let hi = asUtc - Math.min(...offsets);
+  while (hi - lo > MINUTE_MS) {
+    const mid = lo + Math.floor((hi - lo) / (2 * MINUTE_MS)) * MINUTE_MS;
+    if (localAsUtcMs(new Date(mid), timeZone) >= asUtc) hi = mid;
+    else lo = mid;
+  }
+  return new Date(hi);
 }
 
 /** 그 "하루"의 [start, end) 구간. */
