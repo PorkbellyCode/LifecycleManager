@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useRepositories } from '@/data/RepositoriesContext';
 import type { StoredSetting } from '@/data/settings/SettingsRepository';
-import { colors } from '@/ui/tokens';
+import { useThemeColors } from '@/ui/useThemeColors';
 
 function formatSavedAt(iso: string): string {
   return new Date(iso).toLocaleString('ko-KR', {
@@ -20,6 +20,7 @@ function formatSavedAt(iso: string): string {
  */
 export function DevMemoCard() {
   const { settings } = useRepositories();
+  const colors = useThemeColors();
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<StoredSetting<'devMemo'> | undefined>();
   const [loaded, setLoaded] = useState(false);
@@ -56,17 +57,15 @@ export function DevMemoCard() {
   }
 
   return (
-    <View className="mt-8 rounded-3xl border-[3px] border-dashed border-ink bg-card px-4 py-4">
-      <Text className="text-caption font-bold uppercase tracking-widest text-muted">
-        개발용 · 저장 테스트
-      </Text>
-      <Text className="mt-1 text-body text-ink">
-        메모를 저장하고 앱을 완전히 껐다 켜 보세요. 값이 남아 있으면 성공!
+    <View className="mt-8 border-t border-line pt-4">
+      <Text className="text-caption text-muted">개발용 · 저장 테스트</Text>
+      <Text className="mt-1 text-body text-muted">
+        메모를 저장하고 앱을 완전히 껐다 켜 보세요. 값이 남아 있으면 저장이 잘 되는 거예요.
       </Text>
 
       <TextInput
         accessibilityLabel="테스트 메모"
-        className="mt-3 rounded-2xl border-2 border-ink bg-cream px-4 py-3 text-body text-ink"
+        className="mt-3 rounded-xl bg-fill px-4 py-3 text-body text-ink"
         placeholder="아무 말이나 적어 보세요"
         placeholderTextColor={colors.muted}
         value={draft}
@@ -78,9 +77,9 @@ export function DevMemoCard() {
         accessibilityRole="button"
         onPress={save}
         disabled={!loaded}
-        className="mt-3 items-center rounded-2xl border-2 border-ink bg-pink py-3 active:opacity-80"
+        className="mt-3 items-center rounded-xl bg-primary py-3 active:opacity-80"
       >
-        <Text className="text-body font-black text-card">저장하기</Text>
+        <Text className="text-body font-bold text-onPrimary">저장하기</Text>
       </Pressable>
 
       <Text className="mt-3 text-body text-muted">
@@ -92,7 +91,7 @@ export function DevMemoCard() {
       </Text>
 
       {errorMessage ? (
-        <Text accessibilityRole="alert" className="mt-2 text-body font-bold text-pink">
+        <Text accessibilityRole="alert" className="mt-2 text-body font-bold text-danger">
           {errorMessage}
         </Text>
       ) : null}

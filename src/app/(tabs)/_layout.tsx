@@ -1,32 +1,34 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 
-import { colors } from '@/ui/tokens';
+import { useThemeColors } from '@/ui/useThemeColors';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: '홈', icon: 'home' },
-  { name: 'history', title: '기록', icon: 'list' },
-  { name: 'character', title: '캐릭터', icon: 'egg' },
-  { name: 'plan', title: '계획', icon: 'trending-down' },
-  { name: 'settings', title: '설정', icon: 'settings' },
+const TABS: { name: string; title: string; icon: IconName; iconFilled: IconName }[] = [
+  { name: 'index', title: '오늘', icon: 'home-outline', iconFilled: 'home' },
+  { name: 'history', title: '기록', icon: 'list-outline', iconFilled: 'list' },
+  { name: 'character', title: '캐릭터', icon: 'egg-outline', iconFilled: 'egg' },
+  { name: 'plan', title: '계획', icon: 'trending-down-outline', iconFilled: 'trending-down' },
+  { name: 'settings', title: '설정', icon: 'settings-outline', iconFilled: 'settings' },
 ];
 
 export default function TabsLayout() {
+  const colors = useThemeColors();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.pink,
+        sceneStyle: { backgroundColor: colors.bg },
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.ink,
-          borderTopWidth: 2,
+          backgroundColor: colors.bg,
+          borderTopColor: colors.line,
+          borderTopWidth: StyleSheet.hairlineWidth,
         },
-        tabBarLabelStyle: { fontWeight: '700' },
       }}
     >
       {TABS.map((tab) => (
@@ -35,8 +37,12 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.title,
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name={tab.icon} color={color as string} size={size} />
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons
+                name={focused ? tab.iconFilled : tab.icon}
+                color={color as string}
+                size={size}
+              />
             ),
           }}
         />

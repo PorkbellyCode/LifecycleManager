@@ -1,6 +1,6 @@
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { colors } from '@/ui/tokens';
+import { useThemeColors } from '@/ui/useThemeColors';
 
 type Props = {
   error?: Error;
@@ -10,11 +10,12 @@ type Props = {
 
 /** DB 준비 중·실패 화면 */
 export function DataStatusScreen({ error, showDetails = __DEV__ }: Props) {
+  const colors = useThemeColors();
   return (
-    <View className="flex-1 items-center justify-center bg-cream px-8">
+    <View className="flex-1 items-center justify-center bg-bg px-8">
       {error ? (
         <>
-          <Text className="text-title font-black text-ink">데이터를 열지 못했어요</Text>
+          <Text className="text-title font-bold text-ink">데이터를 열지 못했어요</Text>
           <Text className="mt-2 text-center text-body text-muted">
             앱을 완전히 껐다가 다시 열어 보세요.
           </Text>
@@ -23,7 +24,7 @@ export function DataStatusScreen({ error, showDetails = __DEV__ }: Props) {
           ) : null}
         </>
       ) : (
-        <ActivityIndicator accessibilityLabel="불러오는 중" color={colors.pink} />
+        <ActivityIndicator accessibilityLabel="불러오는 중" color={colors.muted} />
       )}
     </View>
   );
