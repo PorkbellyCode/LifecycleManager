@@ -15,6 +15,13 @@
       "when": 1796008890799,
       "tag": "0001_habit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796019371385,
+      "tag": "0002_known_princess_powerful",
+      "breakpoints": true
     }
   ]
 }

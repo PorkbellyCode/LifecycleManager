@@ -40,3 +40,20 @@ export const smokingLogDetail = sqliteTable('smoking_log_detail', {
     .references(() => habitLog.id),
   type: text('type').notNull(),
 });
+
+/**
+ * 기록을 고치기 전 값 (수정 한 번에 한 행). 습관 공통 테이블이라 흡연 전용 값은 snapshot.detail 안에만 둔다.
+ * snapshot: JSON {occurredAt(UTC ISO), tz, quantity, trigger, memo, detail: {...}}
+ * created_at이 수정한 시각이다.
+ */
+export const habitLogRevision = sqliteTable(
+  'habit_log_revision',
+  {
+    ...commonColumns(),
+    logId: text('log_id')
+      .notNull()
+      .references(() => habitLog.id),
+    snapshot: text('snapshot').notNull(),
+  },
+  (t) => [index('habit_log_revision_log_created_idx').on(t.logId, t.createdAt)],
+);

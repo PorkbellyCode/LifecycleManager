@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { createTestDatabase } from './testing/createTestDatabase';
 import migrations from './migrations/migrations';
 
 /**
@@ -34,5 +36,19 @@ describe('번들된 마이그레이션', () => {
   it('journal에 없는 마이그레이션이 번들에 끼어 있지 않다', () => {
     const expected = journal.entries.map((e) => `m${String(e.idx).padStart(4, '0')}`).sort();
     expect(Object.keys(bundled).sort()).toEqual(expected);
+  });
+});
+
+describe('마이그레이션 결과', () => {
+  it('habit_log_revision 테이블이 만들어진다', () => {
+    const testDb = createTestDatabase();
+    try {
+      const names = testDb.db
+        .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`)
+        .map((r) => r.name);
+      expect(names).toContain('habit_log_revision');
+    } finally {
+      testDb.close();
+    }
   });
 });
